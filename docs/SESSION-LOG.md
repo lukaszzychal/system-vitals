@@ -55,3 +55,4 @@
   Dump: Brave 313 tab/frame renderers = 73.2 GB of 78.2 GB; Antigravity's servers named (server.py,
   codegraph.js, blender-mcp); node `-e` shown as "kod z polecenia".
 - Limit stated to the author: which tab a renderer serves is not visible from outside the browser.
+- Branch `fix/single-info-bubble`: the "i" showed the definition twice (bubble on click + hover tooltip a moment later); now click only, no focus ring on panel open; core bar tooltips shortened to the group name.
