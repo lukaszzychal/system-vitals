@@ -44,3 +44,14 @@
   swapped memory, which explains the 44 GB swap. Instances shown (an app with ×7).
 - Not verified by automation: search typing and quit from the context menu (the transient popover
   closes when the user works on the Mac); search logic is unit-tested; quit left for the author.
+- PR #3 and #4 merged. The failed CI run the author linked (50868857573) was #3 before the fix
+  (slow type-check on the runner's older Swift); later runs and main are green. CI now prints the toolchain.
+- Branch `feat/process-roles-and-info`: single instance (flock in Application Support, second launch
+  shows the first one's panel; `--second-instance` for development), info bubbles with definitions
+  (`Glossary`, `InfoButton`), process roles from the command line (Chromium/Electron `--type`, interpreter
+  script or module, inline code), secrets masked in command lines, per-role totals per app,
+  `--dump-apps` for checks without the UI. 39 tests.
+- Verified: one copy after `open -n` twice and a direct launch; two only with `--second-instance`.
+  Dump: Brave 313 tab/frame renderers = 73.2 GB of 78.2 GB; Antigravity's servers named (server.py,
+  codegraph.js, blender-mcp); node `-e` shown as "kod z polecenia".
+- Limit stated to the author: which tab a renderer serves is not visible from outside the browser.

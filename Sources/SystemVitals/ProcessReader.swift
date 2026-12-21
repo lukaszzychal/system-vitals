@@ -26,17 +26,18 @@ enum ProcessReader {
         return (UInt64(max(info.numer, 1)), UInt64(max(info.denom, 1)))
     }()
 
-    static func read() -> ProcessTable {
+    static func read(arguments cache: ArgumentsCache) -> ProcessTable {
         let ownPid = getpid()
         var samples: [ProcessSample] = []
         var denied = 0
         for pid in allPids() where pid > 0 && pid != ownPid {
-            if let sample = sample(pid) {
+            if let sample = sample(pid, cache: cache) {
                 samples.append(sample)
             } else {
                 denied += 1
             }
         }
+        cache.keepOnly(Set(samples.map(\.pid)))
         return ProcessTable(samples: samples, deniedCount: denied)
     }
 
@@ -48,7 +49,7 @@ enum ProcessReader {
         return Array(pids.prefix(Int(max(count, 0))))
     }
 
-    private static func sample(_ pid: pid_t) -> ProcessSample? {
+    private static func sample(_ pid: pid_t, cache: ArgumentsCache) -> ProcessSample? {
         var usage = rusage_info_v4()
         let result = withUnsafeMutablePointer(to: &usage) {
             $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_V4, $0) }
@@ -57,7 +58,10 @@ enum ProcessReader {
 
         var info = proc_bsdinfo()
         let infoSize = Int32(MemoryLayout<proc_bsdinfo>.size)
-        let parent = proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, infoSize) == infoSize ? Int32(info.pbi_ppid) : 0
+        let hasInfo = proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, infoSize) == infoSize
+        let parent = hasInfo ? Int32(info.pbi_ppid) : 0
+        // Start time tells a reused pid apart from the process the cache remembers.
+        let started = hasInfo ? info.pbi_start_tvsec &* 1_000_000 &+ info.pbi_start_tvusec : 0
 
         let path = executablePath(pid)
         let ticks = usage.ri_user_time + usage.ri_system_time
@@ -65,7 +69,33 @@ enum ProcessReader {
             pid: pid, parentPid: parent, responsiblePid: responsiblePid?(pid) ?? pid,
             name: displayName(path: path, info: info), path: path,
             cpuTimeNanoseconds: ticks.multipliedReportingOverflow(by: timebase.numer).partialValue / timebase.denom,
-            memoryBytes: usage.ri_phys_footprint)
+            memoryBytes: usage.ri_phys_footprint,
+            arguments: cache.arguments(pid: pid, started: started) { commandLine(pid) })
+    }
+
+    /// argv via KERN_PROCARGS2: [argc: Int32][exec path\0][padding \0…][argv[0]\0 … argv[argc-1]\0][env…].
+    /// Readable for the user's own processes; root processes were already skipped above.
+    private static func commandLine(_ pid: pid_t) -> [String] {
+        var maxSize = 0
+        var sizeOfMax = MemoryLayout<Int>.size
+        guard sysctlbyname("kern.argmax", &maxSize, &sizeOfMax, nil, 0) == 0, maxSize > 0 else { return [] }
+        var buffer = [UInt8](repeating: 0, count: maxSize)
+        var size = maxSize
+        var mib: [Int32] = [CTL_KERN, KERN_PROCARGS2, pid]
+        guard sysctl(&mib, 3, &buffer, &size, nil, 0) == 0, size > MemoryLayout<Int32>.size else { return [] }
+
+        let argc = buffer.withUnsafeBytes { Int($0.loadUnaligned(as: Int32.self)) }
+        var index = MemoryLayout<Int32>.size
+        while index < size, buffer[index] != 0 { index += 1 }  // exec path
+        while index < size, buffer[index] == 0 { index += 1 }  // padding
+        var arguments: [String] = []
+        while arguments.count < argc, index < size {
+            let start = index
+            while index < size, buffer[index] != 0 { index += 1 }
+            arguments.append(String(decoding: buffer[start..<index], as: UTF8.self))
+            index += 1
+        }
+        return arguments
     }
 
     private static func executablePath(_ pid: pid_t) -> String {

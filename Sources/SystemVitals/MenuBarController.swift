@@ -63,13 +63,23 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
     }
 
     @objc private func togglePanel() {
-        guard let button = item?.button else { return }
         if popover.isShown {
             popover.performClose(nil)
         } else {
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
-            popover.contentViewController?.view.window?.makeKey()
+            showPanel()
         }
+    }
+
+    private func showPanel() {
+        guard let button = item?.button, !popover.isShown else { return }
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+        popover.contentViewController?.view.window?.makeKey()
+    }
+
+    /// A second launch (or opening the app again from Finder) lands here: show the panel.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        showPanel()
+        return false
     }
 }
 

@@ -13,8 +13,11 @@ struct AppListSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Aplikacje")
-                .font(.callout.weight(.medium))
+            HStack(spacing: 4) {
+                Text("Aplikacje")
+                InfoButton(text: Glossary.apps)
+            }
+            .font(.callout.weight(.medium))
             HStack(spacing: 8) {
                 TextField("Szukaj aplikacji lub procesu", text: $model.appQuery)
                     .textFieldStyle(.roundedBorder)
@@ -38,13 +41,12 @@ struct AppListSection: View {
                 if let message {
                     Text(message).font(.caption).foregroundStyle(.orange)
                 }
-                Text(footer(list))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .help(
-                        "CPU: udział w całym procesorze, więc suma aplikacji zgadza się z CPU w pasku. "
-                            + "Pamięć: jak w Monitorze aktywności, razem z częścią skompresowaną i w swapie, "
-                            + "dlatego suma może przekroczyć fizyczny RAM.")
+                HStack(spacing: 4) {
+                    Text(footer(list))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    InfoButton(text: Glossary.denied)
+                }
             } else {
                 Text("Wczytuję procesy…")
                     .font(.caption)
@@ -150,6 +152,7 @@ private struct InstanceList: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
+            RoleSummaryView(roles: RoleSummary.summarize(group.instances.flatMap(\.processes)), cpuReady: cpuReady)
             ForEach(Array(group.instances.enumerated()), id: \.offset) { index, instance in
                 if group.instances.count > 1 {
                     HStack {
@@ -161,12 +164,14 @@ private struct InstanceList: View {
                 }
                 ForEach(instance.processes.prefix(Self.maxProcesses), id: \.pid) { process in
                     HStack {
-                        Text(process.name).lineLimit(1).truncationMode(.middle)
+                        // The role says more than a name repeated 300 times ("Brave Browser Helper (Renderer)").
+                        Text(process.role ?? process.name).lineLimit(1).truncationMode(.middle)
                         Text("\(process.pid)").foregroundStyle(.tertiary)
                         Spacer()
                         UsageColumns(cpu: cpuReady ? process.cpu : nil, memory: process.memoryBytes)
                     }
                     .font(.caption)
+                    .help(processHelp(process))
                     .padding(.leading, group.instances.count > 1 ? 10 : 0)
                 }
                 if instance.processes.count > Self.maxProcesses {
@@ -177,6 +182,41 @@ private struct InstanceList: View {
             }
         }
         .foregroundStyle(.secondary)
+    }
+}
+
+extension InstanceList {
+    fileprivate func processHelp(_ process: ProcessUsage) -> String {
+        var lines = ["\(process.name) · PID \(process.pid)"]
+        if let commandLine = process.commandLine { lines.append(commandLine) }
+        return lines.joined(separator: "\n")
+    }
+}
+
+/// Per-role totals at the top of an expanded app, e.g. "Karta lub ramka strony · 49 proc.".
+private struct RoleSummaryView: View {
+    let roles: [RoleUsage]
+    let cpuReady: Bool
+
+    var body: some View {
+        if !roles.isEmpty {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    Text("Według roli").font(.caption.weight(.medium))
+                    InfoButton(text: Glossary.roles)
+                }
+                ForEach(roles, id: \.role) { role in
+                    HStack {
+                        Text(role.role).lineLimit(1)
+                        Text("\(role.count) proc.").foregroundStyle(.tertiary)
+                        Spacer()
+                        UsageColumns(cpu: cpuReady ? role.cpu : nil, memory: role.memoryBytes)
+                    }
+                    .font(.caption)
+                }
+                Divider().padding(.vertical, 2)
+            }
+        }
     }
 }
 

@@ -23,7 +23,12 @@ public enum AppListQuery {
         guard !needle.isEmpty else { return groups }
         return groups.filter { group in
             normalized(group.name).contains(needle)
-                || group.instances.contains { $0.processes.contains { normalized($0.name).contains(needle) } }
+                || group.instances.contains { instance in
+                    instance.processes.contains { process in
+                        normalized(process.name).contains(needle)
+                            || process.role.map { normalized($0).contains(needle) } == true
+                    }
+                }
         }
     }
 

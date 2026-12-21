@@ -19,6 +19,7 @@ final class ProcessSampler: @unchecked Sendable {
     private var previousCPUTime: [Int32: UInt64] = [:]
     private var previousTimestamp: UInt64?
     private let coreCount = ProcessInfo.processInfo.activeProcessorCount
+    private let argumentsCache = ArgumentsCache()
 
     func start(every interval: TimeInterval, deliver: @escaping @Sendable (AppListReading) -> Void) {
         queue.async { [weak self] in
@@ -44,8 +45,9 @@ final class ProcessSampler: @unchecked Sendable {
         }
     }
 
-    private func sample() -> AppListReading {
-        let table = ProcessReader.read()
+    /// Also called directly (off the queue) by `--dump-apps`, which runs before the sampler starts.
+    func sample() -> AppListReading {
+        let table = ProcessReader.read(arguments: argumentsCache)
         let apps = RunningApps.current()
         let now = DispatchTime.now().uptimeNanoseconds
         let elapsed = previousTimestamp.map { now - $0 } ?? 0
