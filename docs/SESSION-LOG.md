@@ -56,3 +56,4 @@
   codegraph.js, blender-mcp); node `-e` shown as "kod z polecenia".
 - Limit stated to the author: which tab a renderer serves is not visible from outside the browser.
 - Branch `fix/single-info-bubble`: the "i" showed the definition twice (bubble on click + hover tooltip a moment later); now click only, no focus ring on panel open; core bar tooltips shortened to the group name.
+- Branch `docs/build-and-install`: README rewritten in English with requirements, build, install, first run, login items, update, uninstall, troubleshooting and development; checked on a clean clone (39 tests, app bundle built).
