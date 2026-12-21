@@ -32,3 +32,15 @@
 - PR #1 and #2 merged (2026-12-21). Branch `fix/panel-readability`: opaque panel background (glass
   washed out grey text), `ByteFormat` (one decimal in GB, whole MB below 1 GB, integer maths,
   test-first), E/P core bars grouped and labelled with tooltips, pressure tooltip. 21 tests.
+- Stage 1b (`feat/stage-1b-app-list`, on top of `fix/panel-readability`): probe showed the
+  responsibility API works (Brave helpers → Brave), rusage CPU times are Mach ticks (125/3 ns on M2),
+  ~1214 processes in ~36 ms, ~230 root processes unreadable without privileges.
+  Core (test-first, 31 tests): `ProcessCPU.shares`, `AppGrouping` (self → responsible → parent chain →
+  outer .app bundle → same name; instances per running copy), `AppListQuery` (sort, search ignoring
+  case and Polish diacritics incl. "ł"). App: `ProcessReader`, `ProcessSampler` (only while the panel is
+  open), `AppActions` (quit / force quit), app list with search, sort, expand, inline quit confirmation.
+- Verified live: 960 processes in 269 groups, 235 without access; Brave 335 processes and 76.4 GB,
+  confirmed independently by `top` (331 processes, 76.5 GB): footprint includes compressed and
+  swapped memory, which explains the 44 GB swap. Instances shown (an app with ×7).
+- Not verified by automation: search typing and quit from the context menu (the transient popover
+  closes when the user works on the Mac); search logic is unit-tested; quit left for the author.
