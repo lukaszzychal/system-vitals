@@ -43,3 +43,22 @@ struct MenuBarLabelTests {
         #expect(text == "CPU — · RAM — · —°")
     }
 }
+
+@Suite("Menu bar label segments")
+struct MenuBarLabelSegmentTests {
+    @Test("one segment per metric, in the order CPU, RAM, temperature")
+    func segments() {
+        let snapshot = VitalsSnapshot(cpuUsage: 0.05, memoryUsage: 1, temperatureCelsius: nil)
+
+        let segments = MenuBarLabel.segments(for: snapshot)
+
+        #expect(segments.map(\.metric) == [.cpu, .memory, .temperature])
+        #expect(segments.map(\.value) == ["5%", "100%", "—°"])
+    }
+
+    @Test("label style is stored by a stable raw value", arguments: [(LabelStyle.text, "text"), (.icons, "icons")])
+    func styleRawValues(style: LabelStyle, raw: String) {
+        #expect(style.rawValue == raw)
+        #expect(LabelStyle(rawValue: raw) == style)
+    }
+}
