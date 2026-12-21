@@ -1,23 +1,111 @@
 # System Vitals
 
-Personal macOS menu bar monitor: system CPU, memory pressure, temperatures, disk and battery, with
-per-app totals that group every helper process and instance under its app, threshold alerts with
-hysteresis, and short-term history.
+Personal macOS menu bar monitor. It shows CPU, RAM and the chip temperature in the menu bar, and a panel
+with details and a list of apps, where every app is the sum of all its processes (browser tabs, helpers,
+XPC services) and every running copy is shown as a separate instance.
 
-Status: stage 1 in progress: live CPU, RAM and temperature, app list with roles; alerts next. Plan and decisions (Polish): `docs/PROPOSAL.md`, `docs/COMPARISON.md`, `docs/adr/`.
+**Works today:** CPU (all cores, E/P clusters, per-core bars), memory (used, available, compressed,
+pressure, swap), temperatures (chip, battery, thermal state), app list with search, sorting, process roles,
+quit and force quit, info bubbles with definitions, text or icon labels in the menu bar.
+**Planned:** threshold alerts with duration and hysteresis, history and charts, a desktop widget.
 
-## Build and run
+Plan and decisions (in Polish): `docs/PROPOSAL.md`, `docs/COMPARISON.md`, `docs/adr/`.
 
-Requires macOS 14+ and Xcode 16+ (Swift 6).
+## Requirements
+
+- macOS 14 (Sonoma) or newer. Apple Silicon is the main target: temperatures come from Apple Silicon
+  sensors, so on Intel Macs they may show "—".
+- Xcode 16 or newer (Swift 6). Install it from the App Store, open it once to accept the license, then
+  check the active toolchain:
+
+  ```sh
+  xcode-select -p          # should print /Applications/Xcode.app/Contents/Developer
+  swift --version          # Swift 6.0 or newer
+  ```
+
+  If `xcode-select -p` points to the Command Line Tools, switch to Xcode:
+  `sudo xcode-select -s /Applications/Xcode.app/Contents/Developer`.
+
+Tested with Xcode 27.3 (Swift 6.4) on macOS 26, and with Swift 6.1 in CI.
+
+## Build
 
 ```sh
-swift test                         # domain tests
-bash scripts/build-app.sh          # builds build/System Vitals.app
-bash scripts/build-app.sh --install  # also copies it to ~/Applications and starts it
+git clone https://github.com/lukaszzychal/system-vitals.git
+cd system-vitals
+swift test                   # run the tests (optional)
+bash scripts/build-app.sh    # builds "build/System Vitals.app"
 ```
 
-If the item does not show up on macOS 26, allow it in System Settings → Menu Bar.
+The script builds a release binary, wraps it in an app bundle (menu bar only, no Dock icon) and signs it
+ad hoc, which is enough to run it on the Mac that built it.
 
-Only one copy runs at a time; launching it again shows the running copy's panel.
-For development, `--second-instance` runs a build next to the installed copy, and
-`"build/System Vitals.app/Contents/MacOS/SystemVitals" --dump-apps` prints the grouped app list.
+## Install
+
+```sh
+bash scripts/build-app.sh --install
+```
+
+This builds the app, copies it to `~/Applications/System Vitals.app` (replacing an older copy, which it
+stops first) and starts it. No administrator password is needed.
+
+### First run
+
+- Look for `CPU 12% · RAM 64% · 54°` near the right end of the menu bar. Click it to open the panel.
+- On macOS 26, if the item does not appear, allow it in **System Settings → Menu Bar**.
+- On a MacBook with a notch and a full menu bar, macOS hides items that do not fit. Hold **⌘** and drag
+  the item to the right to give it a better place; macOS remembers it.
+- No permissions are requested. Processes of root and other users (system daemons) cannot be read
+  without administrator rights, so the panel counts them as "without access" instead of guessing.
+
+### Start at login
+
+The app does not add itself to login items. To start it with your Mac: **System Settings → General →
+Login Items & Extensions → Open at Login → +**, then choose `~/Applications/System Vitals.app`.
+
+## Update
+
+```sh
+cd system-vitals
+git pull
+bash scripts/build-app.sh --install    # stops the running copy, installs and starts the new one
+```
+
+Settings (label style, sort order) are kept.
+
+## Uninstall
+
+```sh
+pkill -x SystemVitals
+rm -rf ~/Applications/"System Vitals.app"
+rm -rf ~/Library/"Application Support"/SystemVitals      # single-instance lock file
+defaults delete dev.lukaszzychal.system-vitals           # settings
+```
+
+Remove it from Login Items as well if you added it there.
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| The menu bar item is missing | macOS 26: System Settings → Menu Bar. Notch: free some space or ⌘-drag the item. |
+| Launching the app does nothing | Only one copy runs; a second launch opens the panel of the running one. Check with `pgrep -lx SystemVitals`. |
+| Temperature shows "—" | The sensor interface is private and may differ on new chips or on Intel Macs; everything else keeps working. |
+| `swift test` fails with "no such module 'Testing'" | The Command Line Tools are active instead of Xcode; see Requirements. |
+| A copied app will not open on another Mac | It is signed ad hoc for the Mac that built it. Build it on that Mac, or allow it once in System Settings → Privacy & Security → Open Anyway. |
+
+## Development
+
+```sh
+swift test                                              # domain tests (Swift Testing)
+xcrun swift format lint --strict -r Sources Tests Package.swift
+bash scripts/build-app.sh
+"build/System Vitals.app/Contents/MacOS/SystemVitals" --dump-apps          # grouped app list in the terminal
+"build/System Vitals.app/Contents/MacOS/SystemVitals" --second-instance &  # run next to the installed copy
+```
+
+`Sources/SystemVitalsCore` is the pure domain (no system calls, tested first); `Sources/SystemVitals` holds
+the readers (libproc, IOKit, sysctl) and the AppKit/SwiftUI app. CI runs lint, tests and the app build on
+every push and pull request.
+
+This is a personal project in a private repository; it has no license for redistribution.
