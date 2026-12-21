@@ -15,6 +15,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
     private let popover = NSPopover()
     private let model = VitalsModel()
     private let sampler = VitalsSampler()
+    private let processSampler = ProcessSampler()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Self.seedPosition()
@@ -25,7 +26,10 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
         self.item = item
 
         popover.behavior = .transient
-        popover.contentViewController = NSHostingController(rootView: VitalsPanel(model: model))
+        popover.delegate = self
+        let hosting = NSHostingController(rootView: VitalsPanel(model: model))
+        hosting.sizingOptions = .preferredContentSize  // the popover follows rows expanding and collapsing
+        popover.contentViewController = hosting
 
         observeModel()
         sampler.start(every: Self.sampleInterval) { [weak self] reading in
@@ -66,5 +70,18 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
             popover.contentViewController?.view.window?.makeKey()
         }
+    }
+}
+
+extension MenuBarController: NSPopoverDelegate {
+    func popoverWillShow(_ notification: Notification) {
+        processSampler.start(every: 2) { [weak self] list in
+            Task { @MainActor in self?.model.appList = list }
+        }
+    }
+
+    func popoverDidClose(_ notification: Notification) {
+        processSampler.stop()
+        model.appList = nil
     }
 }

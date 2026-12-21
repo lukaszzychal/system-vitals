@@ -14,6 +14,8 @@ struct VitalsPanel: View {
                 CPUSection(load: reading.cpu)
                 MemorySection(memory: reading.memory, pressure: reading.pressure, swap: reading.swap)
                 TemperatureSection(summary: reading.temperatures, thermalState: reading.thermalState)
+                Divider()
+                AppListSection(model: model)
             } else {
                 Text("Pierwszy pomiar…")
                     .foregroundStyle(.secondary)
@@ -30,7 +32,7 @@ struct VitalsPanel: View {
             .keyboardShortcut("q")
         }
         .padding(16)
-        .frame(width: 320, alignment: .leading)
+        .frame(width: 380, alignment: .leading)
         // Opaque: on macOS 26 the glass popover lets a bright wallpaper wash out the grey details.
         .background(Color(nsColor: .windowBackgroundColor))
     }
