@@ -31,6 +31,8 @@ struct VitalsPanel: View {
         }
         .padding(16)
         .frame(width: 320, alignment: .leading)
+        // Opaque: on macOS 26 the glass popover lets a bright wallpaper wash out the grey details.
+        .background(Color(nsColor: .windowBackgroundColor))
     }
 }
 
@@ -41,31 +43,43 @@ private struct CPUSection: View {
         VStack(alignment: .leading, spacing: 6) {
             MetricRow(title: "CPU", value: percent(load?.total), share: load?.total)
             if let load, let efficiency = load.efficiency, let performance = load.performance {
-                Text("Rdzenie P: \(percent(performance)) · E: \(percent(efficiency))")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .monospacedDigit()
-                CoreBars(perCore: load.perCore)
+                detail("Wydajnościowe (P): \(percent(performance)) · energooszczędne (E): \(percent(efficiency))")
+                CoreBars(perCore: load.perCore, efficiencyCoreCount: load.efficiencyCoreCount)
             }
         }
     }
 }
 
-/// One thin bar per core, efficiency cores first (the kernel's order).
+/// One thin bar per core, the filled part is that core's load. Efficiency cores first (the kernel's
+/// order), then performance cores, each group labelled underneath.
 private struct CoreBars: View {
     let perCore: [Double]
+    let efficiencyCoreCount: Int
 
     var body: some View {
-        HStack(alignment: .bottom, spacing: 3) {
-            ForEach(Array(perCore.enumerated()), id: \.offset) { _, usage in
-                ZStack(alignment: .bottom) {
-                    Capsule().fill(.quaternary)
-                    Capsule().fill(.tint).frame(height: max(2, 22 * usage))
-                }
-                .frame(width: 8, height: 22)
-            }
+        HStack(alignment: .top, spacing: 12) {
+            group("E", Array(perCore.prefix(efficiencyCoreCount)), help: "Rdzenie energooszczędne (E)")
+            group("P", Array(perCore.dropFirst(efficiencyCoreCount)), help: "Rdzenie wydajnościowe (P)")
         }
         .accessibilityHidden(true)
+    }
+
+    private func group(_ label: String, _ cores: [Double], help: String) -> some View {
+        VStack(spacing: 3) {
+            HStack(alignment: .bottom, spacing: 3) {
+                ForEach(Array(cores.enumerated()), id: \.offset) { _, usage in
+                    ZStack(alignment: .bottom) {
+                        Capsule().fill(.quaternary)
+                        Capsule().fill(.tint).frame(height: max(2, 22 * min(max(usage, 0), 1)))
+                    }
+                    .frame(width: 8, height: 22)
+                }
+            }
+            Text(label)
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+        }
+        .help("\(help): każdy słupek to jeden rdzeń, wypełnienie to jego obciążenie.")
     }
 }
 
@@ -88,6 +102,9 @@ private struct MemorySection: View {
                 Text("Ciśnienie pamięci: \(pressureName)")
             }
             .font(.caption)
+            .help(
+                "Jak mocno macOS musi walczyć o pamięć: kompresować ją i zapisywać na dysk (swap). "
+                    + "Zielone: w normie, żółte: brakuje, Mac zwalnia, czerwone: krytycznie.")
             if let swap, swap.totalBytes > 0 {
                 detail("Swap: \(bytes(swap.usedBytes)) z \(bytes(swap.totalBytes))")
             }
@@ -180,5 +197,5 @@ private func degrees(_ value: Double?) -> String {
 }
 
 private func bytes(_ value: UInt64) -> String {
-    ByteCountFormatter.string(fromByteCount: Int64(clamping: value), countStyle: .memory)
+    ByteFormat.memory(value, decimalSeparator: Locale.current.decimalSeparator ?? ",")
 }

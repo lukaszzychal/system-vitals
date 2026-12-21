@@ -33,6 +33,7 @@ struct CPULoadTests {
 
         #expect(load.efficiency == 0)
         #expect(load.performance == 0.75)
+        #expect(load.efficiencyCoreCount == 1)
     }
 
     @Test("counters that wrapped around UInt32 still give the right delta")
@@ -59,5 +60,6 @@ struct CPULoadTests {
 
         #expect(load.efficiency == nil)
         #expect(load.performance == nil)
+        #expect(load.efficiencyCoreCount == 0)
     }
 }
