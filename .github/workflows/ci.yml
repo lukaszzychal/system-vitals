@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# macOS runner minutes count 10x against the private-repo quota: cancel superseded runs.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint
+        run: xcrun swift format lint --strict -r Sources Tests Package.swift
+      - name: Test
+        run: swift test
+      - name: Build the app bundle
+        run: bash scripts/build-app.sh
+      - name: Check shell scripts
+        run: bash -n scripts/*.sh

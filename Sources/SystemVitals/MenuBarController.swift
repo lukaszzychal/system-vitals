@@ -1,0 +1,70 @@
+import AppKit
+import Observation
+import SwiftUI
+import SystemVitalsCore
+
+/// Owns the combined menu bar item (CPU · RAM · temperature), the sampler and the panel.
+@MainActor
+final class MenuBarController: NSObject, NSApplicationDelegate {
+    private static let autosaveName = "SystemVitals"
+    /// Points from the right edge of the menu bar for the first launch.
+    private static let initialPosition = 120.0
+    private static let sampleInterval: TimeInterval = 2
+
+    private var item: NSStatusItem?
+    private let popover = NSPopover()
+    private let model = VitalsModel()
+    private let sampler = VitalsSampler()
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        Self.seedPosition()
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        item.autosaveName = Self.autosaveName
+        item.button?.target = self
+        item.button?.action = #selector(togglePanel)
+        self.item = item
+
+        popover.behavior = .transient
+        popover.contentViewController = NSHostingController(rootView: VitalsPanel(model: model))
+
+        observeModel()
+        sampler.start(every: Self.sampleInterval) { [weak self] reading in
+            Task { @MainActor in self?.model.reading = reading }
+        }
+    }
+
+    /// Without a saved place, a new item starts at the left end of the status area, which the notch
+    /// hides on MacBooks with a full menu bar. macOS keeps the user's own placement after a drag.
+    private static func seedPosition() {
+        let key = "NSStatusItem Preferred Position \(autosaveName)"
+        if UserDefaults.standard.object(forKey: key) == nil {
+            UserDefaults.standard.set(initialPosition, forKey: key)
+        }
+    }
+
+    /// Redraws the item whenever the snapshot or the label style changes.
+    private func observeModel() {
+        withObservationTracking {
+            updateButton()
+        } onChange: { [weak self] in
+            Task { @MainActor in self?.observeModel() }
+        }
+    }
+
+    private func updateButton() {
+        guard let button = item?.button else { return }
+        let snapshot = model.snapshot
+        button.attributedTitle = MenuBarTitle.attributed(MenuBarLabel.segments(for: snapshot), style: model.labelStyle)
+        button.setAccessibilityLabel(MenuBarLabel.text(for: snapshot))
+    }
+
+    @objc private func togglePanel() {
+        guard let button = item?.button else { return }
+        if popover.isShown {
+            popover.performClose(nil)
+        } else {
+            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            popover.contentViewController?.view.window?.makeKey()
+        }
+    }
+}

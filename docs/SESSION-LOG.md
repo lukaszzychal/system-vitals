@@ -10,3 +10,22 @@
   widget in stage 2, name `system-vitals` kept, browser-tab breakdown (extension) later.
 - Compared Stats, MissionBar and iStat Menus in `docs/COMPARISON.md`; adopted combined
   menu bar item, E/P cores, duration-based alert rules, search, quit/force quit, 1 h history.
+- Stage 0: created private repo lukaszzychal/system-vitals (main = docs only), branch
+  `feat/stage-0-skeleton`: SwiftPM package (Core + app), `MenuBarLabel` test-first (red → green),
+  swift-format config, `scripts/build-app.sh`, CI (lint, test, app build), ADR 0001, CLAUDE.md.
+- Found: a SwiftUI `MenuBarExtra` item was not visible (full menu bar, new items start under the
+  notch). Switched to `NSStatusItem` with a seeded position, like Agent Status. Verified through
+  accessibility: item at x=1063 pt next to Agent Status, click opens the panel, 0.1% CPU, ~50 MB RSS.
+- macOS 26 does not list status items in `CGWindowListCopyWindowInfo`; use System Events instead.
+- PR #1 still open on GitHub when stage 1 started: stage 1a branches from `feat/stage-0-skeleton`.
+- Stage 1 split into PRs: 1a live readings + label style, 1b per-app list, 1c alerts.
+- Probed this Mac (M2 Max, 64 GB): 63 IOHID temperature sensors readable without root in ~78 ms
+  ("PMU tdie*" = die, "PMU tdev*", "gas gauge battery", "PMU tcal" = calibration constant);
+  the kernel lists 4 E cores first, then 8 P cores (checked with 8 busy `yes` processes).
+- Stage 1a: Core (test-first, 18 tests): CPU load with E/P clusters and UInt32 wrap, Activity Monitor
+  memory formula, pressure levels, temperature zones; label segments and `LabelStyle` (text/icons).
+  App: readers (host_processor_info, host_statistics64, sysctl, IOHID via dlsym), background sampler
+  (CPU/RAM 2 s, sensors 6 s), panel with details, label style picker (Tekst / Ikony), saved in defaults.
+- Verified live: CPU matched `top` within normal drift, RAM 87–88% = 56 GB (compressed 32 GB + wired
+  6 GB + apps), 50 °C, panel and both label styles render; own cost 0.0% CPU, ~42 MB RSS.
+- Noted on this Mac: memory pressure "warning", swap 34.6 of 36 GB used.
