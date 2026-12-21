@@ -59,3 +59,4 @@
 - Branch `docs/build-and-install`: README rewritten in English with requirements, build, install, first run, login items, update, uninstall, troubleshooting and development; checked on a clean clone (39 tests, app bundle built).
 - CI on PR #7 did not start: GitHub Actions billing (failed payment or spending limit). CI now skips docs-only changes.
 - Author decisions (2026-12-21): GPL-3.0 with the NOTICE attribution term (like Agent Status), repo made public (free Actions minutes, portfolio). History scanned first: no secrets, only author e-mails already public in Lumi.
+- Making the repo public did not unblock CI: GitHub stops Actions for the whole account after a failed payment, public repos included. PR #7 verified locally (lint, 39 tests, build, Info.plist copyright, codesign). Global CI-minutes rule added to CLAUDE.md (both accounts, one file via symlink) and GEMINI.md; portfolio-flow template 0.5.1 in claude-plugins PR #3.
