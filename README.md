@@ -108,4 +108,12 @@ bash scripts/build-app.sh
 the readers (libproc, IOKit, sysctl) and the AppKit/SwiftUI app. CI runs lint, tests and the app build on
 every push and pull request.
 
-This is a personal project in a private repository; it has no license for redistribution.
+## Author
+
+**Łukasz Zychal** · [lukaszzychal.dev](https://lukaszzychal.dev/en/) · [LinkedIn](https://www.linkedin.com/in/lukaszzychal/)
+
+Built with help from Claude Code.
+
+## Licence
+
+[GNU GPL v3.0](LICENSE) with one additional term (see [NOTICE](NOTICE)): you may use, copy and change the app for free; a changed version you share must stay under the same licence, with its source, and must keep the author's name and a link to this repository.

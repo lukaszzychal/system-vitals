@@ -58,3 +58,4 @@
 - Branch `fix/single-info-bubble`: the "i" showed the definition twice (bubble on click + hover tooltip a moment later); now click only, no focus ring on panel open; core bar tooltips shortened to the group name.
 - Branch `docs/build-and-install`: README rewritten in English with requirements, build, install, first run, login items, update, uninstall, troubleshooting and development; checked on a clean clone (39 tests, app bundle built).
 - CI on PR #7 did not start: GitHub Actions billing (failed payment or spending limit). CI now skips docs-only changes.
+- Author decisions (2026-12-21): GPL-3.0 with the NOTICE attribution term (like Agent Status), repo made public (free Actions minutes, portfolio). History scanned first: no secrets, only author e-mails already public in Lumi.
