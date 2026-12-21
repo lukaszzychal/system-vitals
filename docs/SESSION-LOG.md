@@ -29,3 +29,6 @@
 - Verified live: CPU matched `top` within normal drift, RAM 87–88% = 56 GB (compressed 32 GB + wired
   6 GB + apps), 50 °C, panel and both label styles render; own cost 0.0% CPU, ~42 MB RSS.
 - Noted on this Mac: memory pressure "warning", swap 34.6 of 36 GB used.
+- PR #1 and #2 merged (2026-12-21). Branch `fix/panel-readability`: opaque panel background (glass
+  washed out grey text), `ByteFormat` (one decimal in GB, whole MB below 1 GB, integer maths,
+  test-first), E/P core bars grouped and labelled with tooltips, pressure tooltip. 21 tests.

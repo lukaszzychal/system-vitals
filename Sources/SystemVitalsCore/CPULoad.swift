@@ -21,7 +21,10 @@ public struct CPULoad: Equatable, Sendable {
     public var efficiency: Double?
     /// Performance (P) cores, `nil` on a CPU without clusters.
     public var performance: Double?
+    /// Per core, in the kernel's order: the first `efficiencyCoreCount` values are E cores.
     public var perCore: [Double]
+    /// 0 when the CPU has no E/P split.
+    public var efficiencyCoreCount: Int
 }
 
 public enum CPULoadCalculator {
@@ -33,8 +36,11 @@ public enum CPULoadCalculator {
         let total = Delta.combined(deltas)
         guard total.all > 0 else { return nil }
 
-        var load = CPULoad(total: total.busyShare, efficiency: nil, performance: nil, perCore: deltas.map(\.busyShare))
+        var load = CPULoad(
+            total: total.busyShare, efficiency: nil, performance: nil, perCore: deltas.map(\.busyShare),
+            efficiencyCoreCount: 0)
         if efficiencyCoreCount > 0, efficiencyCoreCount < deltas.count {
+            load.efficiencyCoreCount = efficiencyCoreCount
             load.efficiency = Delta.combined(deltas[..<efficiencyCoreCount]).busyShare
             load.performance = Delta.combined(deltas[efficiencyCoreCount...]).busyShare
         }
