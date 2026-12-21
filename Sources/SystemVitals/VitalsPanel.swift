@@ -43,9 +43,12 @@ private struct CPUSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            MetricRow(title: "CPU", value: percent(load?.total), share: load?.total)
+            MetricRow(title: "CPU", value: percent(load?.total), share: load?.total, info: Glossary.cpu)
             if let load, let efficiency = load.efficiency, let performance = load.performance {
-                detail("Wydajnościowe (P): \(percent(performance)) · energooszczędne (E): \(percent(efficiency))")
+                HStack(spacing: 4) {
+                    detail("Wydajnościowe (P): \(percent(performance)) · energooszczędne (E): \(percent(efficiency))")
+                    InfoButton(text: Glossary.cores)
+                }
                 CoreBars(perCore: load.perCore, efficiencyCoreCount: load.efficiencyCoreCount)
             }
         }
@@ -81,7 +84,7 @@ private struct CoreBars: View {
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }
-        .help("\(help): każdy słupek to jeden rdzeń, wypełnienie to jego obciążenie.")
+        .help("\(help). \(Glossary.cores)")
     }
 }
 
@@ -92,23 +95,27 @@ private struct MemorySection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            MetricRow(title: "RAM", value: percent(memory?.usage), share: memory?.usage)
+            MetricRow(title: "RAM", value: percent(memory?.usage), share: memory?.usage, info: Glossary.ram)
             if let memory {
                 detail(
                     "Użyte \(bytes(memory.usedBytes)) z \(bytes(memory.totalBytes)), wolne \(bytes(memory.availableBytes))"
                 )
-                detail("Aplikacje \(bytes(memory.appBytes)) · skompresowana \(bytes(memory.compressedBytes))")
+                HStack(spacing: 4) {
+                    detail("Aplikacje \(bytes(memory.appBytes)) · skompresowana \(bytes(memory.compressedBytes))")
+                    InfoButton(text: Glossary.compressed)
+                }
             }
             HStack(spacing: 6) {
                 Circle().fill(pressureColor).frame(width: 8, height: 8)
                 Text("Ciśnienie pamięci: \(pressureName)")
+                InfoButton(text: Glossary.pressure)
             }
             .font(.caption)
-            .help(
-                "Jak mocno macOS musi walczyć o pamięć: kompresować ją i zapisywać na dysk (swap). "
-                    + "Zielone: w normie, żółte: brakuje, Mac zwalnia, czerwone: krytycznie.")
             if let swap, swap.totalBytes > 0 {
-                detail("Swap: \(bytes(swap.usedBytes)) z \(bytes(swap.totalBytes))")
+                HStack(spacing: 4) {
+                    detail("Swap: \(bytes(swap.usedBytes)) z \(bytes(swap.totalBytes))")
+                    InfoButton(text: Glossary.swap)
+                }
             }
         }
     }
@@ -140,6 +147,7 @@ private struct TemperatureSection: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text("Temperatura")
+                InfoButton(text: Glossary.temperature)
                 Spacer()
                 Text(degrees(summary?.headline)).monospacedDigit()
             }
@@ -147,7 +155,10 @@ private struct TemperatureSection: View {
             if let battery = summary?.battery {
                 detail("Bateria: \(degrees(battery))")
             }
-            detail("Stan termiczny systemu: \(thermalName)")
+            HStack(spacing: 4) {
+                detail("Stan termiczny systemu: \(thermalName)")
+                InfoButton(text: Glossary.thermalState)
+            }
         }
     }
 
@@ -166,11 +177,13 @@ private struct MetricRow: View {
     let title: String
     let value: String
     let share: Double?
+    let info: String
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(title)
+                InfoButton(text: info)
                 Spacer()
                 Text(value).monospacedDigit()
             }

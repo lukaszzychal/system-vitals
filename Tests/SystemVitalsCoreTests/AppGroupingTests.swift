@@ -159,3 +159,22 @@ struct AppListQueryTests {
         #expect(AppListQuery.filtered(groups, query: "  ").count == 3)
     }
 }
+
+@Suite("Roles in the app list")
+struct AppListRoleTests {
+    @Test("grouping names each process's role and search finds a group by a role")
+    func rolesFlowThroughGrouping() throws {
+        let samples = [
+            ProcessSample(
+                pid: 700, parentPid: 1, responsiblePid: 700, name: "Brave Browser Helper (Renderer)", path: "",
+                cpuTimeNanoseconds: 0, memoryBytes: 1, arguments: ["helper", "--type=renderer", "--extension-process"])
+        ]
+
+        let groups = AppGrouping.groups(samples: samples, cpu: [:], apps: [])
+        let process = try #require(groups.first?.instances.first?.processes.first)
+
+        #expect(process.role == "Rozszerzenie")
+        #expect(process.commandLine == "helper --type=renderer --extension-process")
+        #expect(AppListQuery.filtered(groups, query: "rozszerz").count == 1)
+    }
+}

@@ -11,11 +11,14 @@ public struct ProcessSample: Equatable, Sendable {
     public var cpuTimeNanoseconds: UInt64
     /// Physical footprint, the number Activity Monitor shows as "Memory".
     public var memoryBytes: UInt64
+    /// Command line including argv[0]; empty when unreadable.
+    public var arguments: [String]
 
     public init(
         pid: Int32, parentPid: Int32, responsiblePid: Int32, name: String, path: String,
-        cpuTimeNanoseconds: UInt64, memoryBytes: UInt64
+        cpuTimeNanoseconds: UInt64, memoryBytes: UInt64, arguments: [String] = []
     ) {
+        self.arguments = arguments
         self.pid = pid
         self.parentPid = parentPid
         self.responsiblePid = responsiblePid
@@ -45,10 +48,18 @@ public struct ProcessUsage: Equatable, Sendable {
     /// Share of the whole machine (all cores), 0...1.
     public var cpu: Double
     public var memoryBytes: UInt64
+    /// What the process does ("Karta lub ramka strony", "mcp_server_git"); `nil` when unknown.
+    public var role: String?
+    /// Command line with secrets masked, for the tooltip; `nil` when unreadable.
+    public var commandLine: String?
 
-    public init(pid: Int32, name: String, cpu: Double, memoryBytes: UInt64) {
+    public init(
+        pid: Int32, name: String, role: String? = nil, commandLine: String? = nil, cpu: Double, memoryBytes: UInt64
+    ) {
         self.pid = pid
         self.name = name
+        self.role = role
+        self.commandLine = commandLine
         self.cpu = cpu
         self.memoryBytes = memoryBytes
     }
@@ -126,7 +137,10 @@ public enum AppGrouping {
         var builders: [String: GroupBuilder] = [:]
         for sample in samples {
             let usage = ProcessUsage(
-                pid: sample.pid, name: sample.name, cpu: cpu[sample.pid] ?? 0, memoryBytes: sample.memoryBytes)
+                pid: sample.pid, name: sample.name,
+                role: ProcessRole.describe(name: sample.name, arguments: sample.arguments),
+                commandLine: sample.arguments.isEmpty ? nil : CommandLineMask.text(sample.arguments, limit: 400),
+                cpu: cpu[sample.pid] ?? 0, memoryBytes: sample.memoryBytes)
             let owner = owner(of: sample, appsByPid: appsByPid, samplesByPid: samplesByPid)
             builders[owner.groupID, default: GroupBuilder(name: owner.name, kind: owner.kind)]
                 .add(usage, instance: owner.instancePid)

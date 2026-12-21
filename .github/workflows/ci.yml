@@ -19,6 +19,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      # The runner's Swift is older than a local Xcode: print it so version-specific failures are obvious.
+      - name: Show toolchain
+        run: swift --version
       - name: Lint
         run: xcrun swift format lint --strict -r Sources Tests Package.swift
       - name: Test
