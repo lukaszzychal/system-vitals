@@ -38,7 +38,9 @@ enum Glossary {
 
     static let apps =
         "Aplikacje: każdy program razem ze wszystkimi swoimi procesami (np. kartami przeglądarki). "
-        + "„×N” to liczba uruchomionych kopii. CPU: udział w całym procesorze, więc suma aplikacji zgadza się "
+        + "„N proc.” to liczba procesów zsumowanych w wierszu, „×N” to liczba uruchomionych kopii "
+        + "(osobnych instancji tej samej aplikacji). Wiersze z ikoną zębatki to programy bez okna, "
+        + "np. node czy python uruchomione z terminala, zgrupowane po nazwie. CPU: udział w całym procesorze, więc suma aplikacji zgadza się "
         + "z CPU w pasku. Pamięć: jak w Monitorze aktywności, razem z częścią skompresowaną i w swapie, "
         + "dlatego suma może przekroczyć fizyczny RAM. Rozwiń wiersz, żeby zobaczyć role i procesy. "
         + "Prawy klik: zakończ."

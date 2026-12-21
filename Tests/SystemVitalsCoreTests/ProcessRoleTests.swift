@@ -38,6 +38,18 @@ struct ProcessRoleTests {
         #expect(ProcessRole.describe(name: name, arguments: arguments) == expected)
     }
 
+    @Test(
+        "WebKit services are named after what they do",
+        arguments: [
+            ("com.apple.WebKit.WebContent", "Okno lub strona (WebKit)"),
+            ("com.apple.WebKit.Networking", "Sieć"),
+            ("com.apple.WebKit.GPU", "Grafika (GPU)"),
+            ("com.apple.WebKit.Model", "Usługa WebKit"),
+        ])
+    func webKitRoles(name: String, role: String) {
+        #expect(ProcessRole.describe(name: name, arguments: []) == role)
+    }
+
     @Test("the main browser process has no role")
     func mainProcess() {
         #expect(ProcessRole.describe(name: "Brave Browser", arguments: ["/Applications/Brave Browser.app/x"]) == nil)

@@ -172,14 +172,25 @@ public enum AppGrouping {
     private static func owningApp(
         of sample: ProcessSample, appsByPid: [Int32: RunningApp], samplesByPid: [Int32: ProcessSample]
     ) -> RunningApp? {
+        func app(_ pid: Int32) -> RunningApp? {
+            guard let app = appsByPid[pid], !isSystemService(app, samplesByPid[pid]) else { return nil }
+            return app
+        }
         var current: ProcessSample? = sample
         var visited: Set<Int32> = []
         while let process = current, visited.count < maxParentDepth, visited.insert(process.pid).inserted {
-            if let app = appsByPid[process.pid] ?? appsByPid[process.responsiblePid] { return app }
+            if let app = app(process.pid) ?? app(process.responsiblePid) { return app }
             guard process.parentPid > 1 else { return nil }
             current = samplesByPid[process.parentPid]
         }
         return nil
+    }
+
+    /// macOS lists WebKit's XPC services (one per window or web view, plus networking and GPU) as running
+    /// apps named after their client, e.g. "Safari Web Content". They are helpers, not apps.
+    private static func isSystemService(_ app: RunningApp, _ sample: ProcessSample?) -> Bool {
+        if app.bundleID?.hasPrefix("com.apple.WebKit.") == true { return true }
+        return sample?.path.contains(".xpc/") == true
     }
 
     /// "/Applications/Docker.app/Contents/MacOS/x" → ("/Applications/Docker.app", "Docker").

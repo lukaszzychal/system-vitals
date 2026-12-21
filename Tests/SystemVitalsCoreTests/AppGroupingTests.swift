@@ -121,6 +121,54 @@ struct AppGroupingTests {
         #expect(group.memoryBytes == 12)
     }
 
+    @Test("WebKit services registered as apps join the app responsible for them, not a group of their own")
+    func webKitServicesJoinTheirApp() throws {
+        // Given two apps whose windows run in WebKit processes that macOS also lists as running apps
+        let webContent =
+            "/System/Library/Frameworks/WebKit.framework/XPCServices/"
+            + "com.apple.WebKit.WebContent.xpc/Contents/MacOS/com.apple.WebKit.WebContent"
+        let apps = [
+            RunningApp(pid: 700, name: "Superhuman Go", bundleID: "com.superhuman.web-client"),
+            RunningApp(pid: 800, name: "Safari", bundleID: "com.apple.Safari"),
+            RunningApp(pid: 701, name: "Superhuman Web UI (Window)", bundleID: "com.apple.WebKit.WebContent"),
+            RunningApp(pid: 702, name: "Superhuman Web UI (Window)", bundleID: "com.apple.WebKit.WebContent"),
+            RunningApp(pid: 703, name: "Superhuman Go Networking", bundleID: "com.apple.WebKit.Networking"),
+            RunningApp(pid: 801, name: "Safari Web Content", bundleID: nil),
+        ]
+        let samples = [
+            process(700, name: "app_inkwell", memory: 100),
+            process(701, responsible: 700, name: "com.apple.WebKit.WebContent", path: webContent, memory: 10),
+            process(702, responsible: 700, name: "com.apple.WebKit.WebContent", path: webContent, memory: 20),
+            process(703, responsible: 700, name: "com.apple.WebKit.Networking", memory: 5),
+            process(800, name: "Safari", memory: 200),
+            process(801, responsible: 800, name: "com.apple.WebKit.WebContent", path: webContent, memory: 30),
+        ]
+
+        // When
+        let groups = AppGrouping.groups(samples: samples, cpu: [:], apps: apps)
+
+        // Then each app has one instance holding its own WebKit processes
+        let superhuman = try #require(groups.first { $0.name == "Superhuman Go" })
+        let safari = try #require(groups.first { $0.name == "Safari" })
+        #expect(groups.count == 2)
+        #expect(superhuman.instances.map(\.pid) == [700])
+        #expect(superhuman.processCount == 4)
+        #expect(superhuman.memoryBytes == 135)
+        #expect(safari.instances.map(\.pid) == [800])
+        #expect(safari.memoryBytes == 230)
+    }
+
+    @Test("a WebKit service nobody is responsible for falls back to its process name")
+    func orphanWebKitService() throws {
+        let apps = [RunningApp(pid: 900, name: "Web Content", bundleID: "com.apple.WebKit.WebContent")]
+        let samples = [process(900, name: "com.apple.WebKit.WebContent", memory: 9)]
+
+        let group = try #require(AppGrouping.groups(samples: samples, cpu: [:], apps: apps).first)
+
+        #expect(group.kind == .processes)
+        #expect(group.name == "com.apple.WebKit.WebContent")
+    }
+
     @Test("a parent chain with a loop does not hang")
     func parentLoop() {
         let samples = [process(600, parent: 601, name: "a"), process(601, parent: 600, name: "b")]

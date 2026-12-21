@@ -10,11 +10,24 @@ public enum ProcessRole {
         if let type = value(of: "--type", in: arguments) {
             return chromiumRole(type: type, arguments: arguments)
         }
+        if let role = webKitRole(name) { return role }
         let lowered = name.lowercased()
         if interpreters.contains(where: { lowered.hasPrefix($0) }) {
             return interpretedTarget(arguments)
         }
         return nil
+    }
+
+    /// WebKit runs each window or web view of Safari, Mail and WebKit-based apps in its own process.
+    private static func webKitRole(_ name: String) -> String? {
+        let prefix = "com.apple.WebKit."
+        guard name.hasPrefix(prefix) else { return nil }
+        switch name.dropFirst(prefix.count) {
+        case "WebContent": return "Okno lub strona (WebKit)"
+        case "Networking": return "Sieć"
+        case "GPU": return "Grafika (GPU)"
+        default: return "Usługa WebKit"
+        }
     }
 
     private static func chromiumRole(type: String, arguments: [String]) -> String {
