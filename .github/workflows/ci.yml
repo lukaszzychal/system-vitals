@@ -1,9 +1,12 @@
 name: CI
 
+# Docs-only changes skip CI: macOS minutes count 10x against the private-repo quota.
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
   pull_request:
+    paths-ignore: ['**.md', 'docs/**']
 
 # macOS runner minutes count 10x against the private-repo quota: cancel superseded runs.
 concurrency:
