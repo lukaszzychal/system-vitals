@@ -84,7 +84,7 @@ private struct CoreBars: View {
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }
-        .help("\(help). \(Glossary.cores)")
+        .help(help)
     }
 }
 
