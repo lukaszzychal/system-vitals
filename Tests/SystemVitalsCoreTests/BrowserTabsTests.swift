@@ -143,3 +143,71 @@ struct NativeMessageFrameTests {
         #expect(buffer.isEmpty)
     }
 }
+
+@Suite("Putting tabs to sleep on a memory alert")
+struct TabAutoSleepTests {
+    private let now = 1_000_000.0
+    private let on = TabAutoSleepSettings(enabled: true, idleMinutes: 30)
+
+    private func alert(_ id: String, metric: AlertMetric = .appMemory, level: AlertLevel = .warning) -> ActiveAlert {
+        let rule = ThresholdRule(warning: 0.25, critical: 0.5, warningAfter: 0, criticalAfter: 0)
+        return ActiveAlert(
+            signal: AlertSignal(id: id, metric: metric, value: 0.4, rule: rule, summary: "", detail: ""), level: level)
+    }
+
+    private func report(_ browser: String, age: Double = 5) -> TabReport {
+        let idle = (now - 3600) * 1000  // an hour ago, in milliseconds
+        return TabReport(
+            browserBundleID: browser, time: now - age,
+            tabs: [
+                tab(1, lastAccessed: idle), tab(2, active: true, lastAccessed: idle),
+                tab(3, lastAccessed: (now - 60) * 1000), tab(4, pinned: true, lastAccessed: idle),
+            ])
+    }
+
+    @Test("a memory alert on a browser with fresh tab data sleeps its idle tabs only")
+    func sleepsIdleTabs() {
+        let commands = TabAutoSleep.commands(
+            alerts: [alert("appMemory:app:com.brave.Browser")],
+            reports: ["com.brave.Browser": report("com.brave.Browser")],
+            settings: on, now: now)
+
+        #expect(commands == [TabCommand(browserBundleID: "com.brave.Browser", discard: [1])])
+    }
+
+    @Test("nothing when switched off, for other alert kinds, other apps or stale tab data")
+    func nothingOtherwise() {
+        let reports = ["com.brave.Browser": report("com.brave.Browser")]
+        let brave = alert("appMemory:app:com.brave.Browser")
+        var off = on
+        off.enabled = false
+
+        #expect(TabAutoSleep.commands(alerts: [brave], reports: reports, settings: off, now: now).isEmpty)
+        #expect(
+            TabAutoSleep.commands(
+                alerts: [alert("appCPU:app:com.brave.Browser", metric: .appCPU)], reports: reports, settings: on,
+                now: now
+            ).isEmpty)
+        #expect(
+            TabAutoSleep.commands(
+                alerts: [alert("appMemory:app:com.apple.Safari")], reports: reports, settings: on, now: now
+            )
+            .isEmpty)
+        #expect(
+            TabAutoSleep.commands(
+                alerts: [brave], reports: ["com.brave.Browser": report("com.brave.Browser", age: 300)], settings: on,
+                now: now
+            ).isEmpty)
+    }
+
+    @Test("no command when every tab is already asleep or in use")
+    func noEmptyCommand() {
+        let busy = TabReport(browserBundleID: "com.brave.Browser", time: now, tabs: [tab(2, active: true)])
+
+        #expect(
+            TabAutoSleep.commands(
+                alerts: [alert("appMemory:app:com.brave.Browser")], reports: ["com.brave.Browser": busy], settings: on,
+                now: now
+            ).isEmpty)
+    }
+}

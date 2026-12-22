@@ -41,6 +41,9 @@ final class VitalsModel {
         alertSettings.mutedApps[group.id] = muted ? group.name : nil
     }
 
+    /// Mirrors macOS's login item state; read again whenever the panel opens.
+    var launchAtLogin = LoginItem.isEnabled
+
     var notificationsEnabled: Bool {
         didSet { UserDefaults.standard.set(notificationsEnabled, forKey: Self.notificationsKey) }
     }

@@ -13,6 +13,9 @@ final class AlertMonitor {
     private var tracker = AlertTracker()
     private var growth = MemoryGrowth()
     private let coreCount = ProcessInfo.processInfo.activeProcessorCount
+    /// Tab reports come every 30 s; waiting longer than that keeps the same tabs from being sent twice.
+    private static let tabSleepCooldown: TimeInterval = 120
+    private var lastTabSleep: [String: TimeInterval] = [:]
     /// Called after every check with the same readings and the number of active alerts, e.g. to keep
     /// the history and the widget up to date.
     var onCheck: ((VitalsReading, [AppGroup], Int) -> Void)?
@@ -40,11 +43,25 @@ final class AlertMonitor {
 
         let changes = tracker.update(AlertSignals.make(inputs, settings: model.alertSettings), now: now)
         model.alerts = tracker.active
+        sleepIdleTabs()
         onCheck?(reading, list.groups, tracker.active.count)
         guard model.notificationsEnabled else { return }
         notifier.requestPermission()  // switched on later in the panel
         for change in changes where change.notify {
             notifier.send(change)
+        }
+    }
+
+    /// While a browser's memory alert is on, its idle tabs go to sleep (only when switched on in settings).
+    private func sleepIdleTabs() {
+        let settings = model.alertSettings.tabAutoSleep
+        guard settings.enabled else { return }
+        let now = Date().timeIntervalSince1970
+        let commands = TabAutoSleep.commands(
+            alerts: tracker.active, reports: BrowserTabsFiles.loadReports(), settings: settings, now: now)
+        for command in commands where now - (lastTabSleep[command.browserBundleID] ?? 0) >= Self.tabSleepCooldown {
+            lastTabSleep[command.browserBundleID] = now
+            BrowserTabsFiles.requestSleep(browser: command.browserBundleID, tabIDs: command.discard)
         }
     }
 }

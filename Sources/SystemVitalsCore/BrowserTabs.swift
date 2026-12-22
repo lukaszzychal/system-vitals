@@ -140,6 +140,24 @@ public enum TabSleep {
     }
 }
 
+public enum TabAutoSleep {
+    /// Sleep requests for every browser whose memory alert is on and whose tab data is fresh.
+    /// The browser's app group id is "app:<bundle id>", the alert id "appMemory:" + that.
+    public static func commands(
+        alerts: [ActiveAlert], reports: [String: TabReport], settings: TabAutoSleepSettings, now: Double
+    ) -> [TabCommand] {
+        guard settings.enabled else { return [] }
+        let prefix = "appMemory:app:"
+        return alerts.compactMap { alert in
+            guard alert.signal.metric == .appMemory, alert.id.hasPrefix(prefix) else { return nil }
+            let bundleID = String(alert.id.dropFirst(prefix.count))
+            guard let report = reports[bundleID], !report.isStale(now: now) else { return nil }
+            let idle = TabSleep.idleCandidates(report.tabs, now: now, idleAfter: settings.idleMinutes * 60)
+            return idle.isEmpty ? nil : TabCommand(browserBundleID: bundleID, discard: idle)
+        }
+    }
+}
+
 /// Chrome's native messaging framing: a 4-byte little-endian length, then UTF-8 JSON.
 public enum NativeMessageFrame {
     /// Chrome caps messages from the host at 1 MB; messages to it at 4 GB. Anything above this is junk.

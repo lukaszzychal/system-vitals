@@ -8,13 +8,19 @@ public struct AlertSettings: Equatable, Sendable, Codable {
     public var disabled: Set<AlertMetric>
     /// App group id → name at the time of muting (to list them even when the app is not running).
     public var mutedApps: [String: String]
+    /// Put a browser's idle tabs to sleep while its memory alert is on (needs the browser extension).
+    public var tabAutoSleep: TabAutoSleepSettings
 
     public static let defaults = AlertSettings(rules: .defaults, disabled: [], mutedApps: [:])
 
-    public init(rules: AlertRules, disabled: Set<AlertMetric>, mutedApps: [String: String]) {
+    public init(
+        rules: AlertRules, disabled: Set<AlertMetric>, mutedApps: [String: String],
+        tabAutoSleep: TabAutoSleepSettings = .defaults
+    ) {
         self.rules = rules
         self.disabled = disabled
         self.mutedApps = mutedApps
+        self.tabAutoSleep = tabAutoSleep
     }
 
     public static func load(from data: Data?) -> AlertSettings {
@@ -31,6 +37,7 @@ public struct AlertSettings: Equatable, Sendable, Codable {
         let names = (try? container.decodeIfPresent([String].self, forKey: .disabled)) ?? []
         disabled = Set(names.compactMap(AlertMetric.init(rawValue:)))
         mutedApps = (try? container.decodeIfPresent([String: String].self, forKey: .mutedApps)) ?? [:]
+        tabAutoSleep = (try? container.decodeIfPresent(TabAutoSleepSettings.self, forKey: .tabAutoSleep)) ?? .defaults
     }
 
     /// Critical never below warning, durations never negative.
@@ -40,11 +47,27 @@ public struct AlertSettings: Equatable, Sendable, Codable {
             memoryPressure: rules.memoryPressure.sanitized(), swap: rules.swap.sanitized(), cpu: rules.cpu.sanitized(),
             thermal: rules.thermal.sanitized(), appMemory: rules.appMemory.sanitized(),
             appCPU: rules.appCPU.sanitized(), appGrowth: rules.appGrowth.sanitized())
+        copy.tabAutoSleep.idleMinutes = max(tabAutoSleep.idleMinutes, TabAutoSleepSettings.minimumIdleMinutes)
         return copy
     }
 }
 
 extension AlertMetric: Codable {}
+
+public struct TabAutoSleepSettings: Equatable, Sendable, Codable {
+    /// Off by default: sleeping tabs reloads them later, which the author should opt into.
+    public var enabled: Bool
+    /// Only tabs unused for longer than this are put to sleep.
+    public var idleMinutes: Double
+
+    public static let defaults = TabAutoSleepSettings(enabled: false, idleMinutes: 30)
+    public static let minimumIdleMinutes = 5.0
+
+    public init(enabled: Bool, idleMinutes: Double) {
+        self.enabled = enabled
+        self.idleMinutes = idleMinutes
+    }
+}
 
 extension ThresholdRule {
     fileprivate func sanitized() -> ThresholdRule {

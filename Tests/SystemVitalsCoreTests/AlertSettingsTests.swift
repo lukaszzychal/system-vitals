@@ -84,6 +84,19 @@ struct AlertSettingsTests {
         #expect(AlertSettings.load(from: nil) == .defaults)
     }
 
+    @Test("putting tabs to sleep on a memory alert is off by default and survives a save; older files keep it off")
+    func tabAutoSleep() throws {
+        #expect(AlertSettings.defaults.tabAutoSleep == TabAutoSleepSettings(enabled: false, idleMinutes: 30))
+        var settings = AlertSettings.defaults
+        settings.tabAutoSleep = TabAutoSleepSettings(enabled: true, idleMinutes: 45)
+
+        #expect(AlertSettings.load(from: try JSONEncoder().encode(settings)).tabAutoSleep == settings.tabAutoSleep)
+        #expect(AlertSettings.load(from: Data(#"{"mutedApps":{}}"#.utf8)).tabAutoSleep.enabled == false)
+        #expect(
+            AlertSettings.load(from: Data(#"{"tabAutoSleep":{"enabled":true,"idleMinutes":-5}}"#.utf8)).tabAutoSleep
+                .idleMinutes == 5)
+    }
+
     @Test("a critical threshold below the warning one is lifted to it, durations are never negative")
     func sanitized() {
         var settings = AlertSettings.defaults

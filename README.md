@@ -71,8 +71,9 @@ stops first) and starts it. No administrator password is needed.
 
 ### Start at login
 
-The app does not add itself to login items. To start it with your Mac: **System Settings → General →
-Login Items & Extensions → Open at Login → +**, then choose `~/Applications/System Vitals.app`.
+Switch on **Uruchamiaj przy logowaniu** at the bottom of the panel. The app then appears in **System
+Settings → General → Login Items & Extensions → Open at Login**, where it can be switched off too. If macOS
+asks for a confirmation, the panel shows a link to that page.
 
 ## Update
 
@@ -117,6 +118,9 @@ What it can and cannot show:
 - The extension sends only those numbers plus each tab's title and address to the host on this Mac, which
   writes `tabs-<browser>.json` next to the history. Nothing goes online. Sleep requests travel back as
   small files in `tab-commands/`.
+- Optional automatic sleep: **Ustawienia alertów → Karty przeglądarki**. While the browser's "app memory"
+  alert is on, its tabs unused for longer than the chosen time (default 30 minutes) go to sleep, at most
+  once every 2 minutes. Off by default.
 - Putting a tab to sleep is the browser's own "discard": the tab stays in the tab strip and reloads when
   clicked. The active, pinned and playing tabs are never put to sleep in bulk.
 - After updating the app, click **Reload** on the extension in `brave://extensions`.
