@@ -18,7 +18,7 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     public var time: Double
     public var cpu: Double?
     public var memory: Double?
-    public var swap: Double?
+    public var swapBytes: Double?
     public var temperature: Double?
     /// 0 normal, 1 warning, 2 critical.
     public var pressure: Double?
@@ -48,7 +48,7 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
         let top = apps.sorted { $0.memoryBytes > $1.memoryBytes }.prefix(3)
             .map { App(name: $0.name, cpu: $0.cpu, memoryBytes: $0.memoryBytes) }
         return WidgetSnapshot(
-            time: latest?.time ?? now, cpu: latest?.cpu, memory: latest?.memory, swap: latest?.swap,
+            time: latest?.time ?? now, cpu: latest?.cpu, memory: latest?.memory, swapBytes: latest?.swapBytes,
             temperature: latest?.temperature, pressure: latest?.pressure, totalMemoryBytes: totalMemoryBytes,
             cpuTrend: trend(\.cpu), memoryTrend: trend(\.memory), topApps: Array(top), alertCount: alertCount)
     }

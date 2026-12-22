@@ -196,7 +196,8 @@ extension WidgetSnapshot {
         now: Date().timeIntervalSince1970,
         recent: [
             HistoryPoint(
-                time: Date().timeIntervalSince1970, cpu: 0.24, memory: 0.71, swap: 0.2, temperature: 46, pressure: 0)
+                time: Date().timeIntervalSince1970, cpu: 0.24, memory: 0.71, swapBytes: 2_000_000_000, temperature: 46,
+                pressure: 0)
         ],
         apps: [], totalMemoryBytes: 0, alertCount: 0)
 }

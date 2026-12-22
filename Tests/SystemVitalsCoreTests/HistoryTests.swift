@@ -5,7 +5,7 @@ import Testing
 private let gib: UInt64 = 1 << 30
 
 private func point(_ time: Double, cpu: Double?, temperature: Double? = 50) -> HistoryPoint {
-    HistoryPoint(time: time, cpu: cpu, memory: 0.5, swap: 0.1, temperature: temperature, pressure: 0)
+    HistoryPoint(time: time, cpu: cpu, memory: 0.5, swapBytes: 1e9, temperature: temperature, pressure: 0)
 }
 
 @Suite("History charts")
@@ -124,5 +124,20 @@ struct HistoryRecordingTests {
         let kept = HistoryRecording.appSamples(groups, at: 100, perKind: 2).map(\.groupID).sorted()
 
         #expect(kept == ["big-mem", "both", "busy"])
+    }
+}
+
+@Suite("Swap history")
+struct SwapHistoryTests {
+    @Test("a bucket averages swap bytes and skips older points that only had a percentage")
+    func averagesBytes() {
+        func point(_ time: Double, _ swap: Double?) -> HistoryPoint {
+            HistoryPoint(time: time, cpu: 0.1, memory: 0.5, swapBytes: swap, temperature: nil, pressure: 0)
+        }
+
+        let points = HistorySeries.downsample(
+            [point(1, nil), point(11, nil), point(12, 8e9), point(13, 10e9)], from: 0, to: 20, buckets: 2)
+
+        #expect(points.map(\.swapBytes) == [nil, 9e9])
     }
 }

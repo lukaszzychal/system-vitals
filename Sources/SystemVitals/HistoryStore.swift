@@ -42,6 +42,15 @@ final class HistoryStore: @unchecked Sendable {
                 memory INTEGER NOT NULL);
             CREATE INDEX IF NOT EXISTS apps_time ON apps(time);
             """)
+        addSwapBytesColumn()
+    }
+
+    /// Files from before 2026-12-22 hold swap only as a share of the swap files ("swap"), which cannot be
+    /// turned into bytes. That column stays unused; the rest of the old rows is still good.
+    private func addSwapBytesColumn() {
+        var exists = false
+        query("SELECT 1 FROM pragma_table_info('system') WHERE name = 'swap_bytes' AND ? = 0", 0) { _ in exists = true }
+        if !exists { execute("ALTER TABLE system ADD COLUMN swap_bytes REAL") }
     }
 
     deinit {
@@ -78,9 +87,11 @@ final class HistoryStore: @unchecked Sendable {
     // MARK: - On the queue
 
     private func insert(_ point: HistoryPoint) {
-        run("INSERT INTO system VALUES (?, ?, ?, ?, ?, ?)") { statement in
+        run("INSERT INTO system (time, cpu, memory, swap_bytes, temperature, pressure) VALUES (?, ?, ?, ?, ?, ?)") {
+            statement in
             sqlite3_bind_double(statement, 1, point.time)
-            for (index, value) in [point.cpu, point.memory, point.swap, point.temperature, point.pressure].enumerated()
+            for (index, value) in [point.cpu, point.memory, point.swapBytes, point.temperature, point.pressure]
+                .enumerated()
             {
                 if let value { sqlite3_bind_double(statement, Int32(index + 2), value) }
             }
@@ -99,15 +110,18 @@ final class HistoryStore: @unchecked Sendable {
 
     private func loadPoints(since: Double) -> [HistoryPoint] {
         var points: [HistoryPoint] = []
-        query("SELECT time, cpu, memory, swap, temperature, pressure FROM system WHERE time >= ? ORDER BY time", since)
-        {
+        query(
+            "SELECT time, cpu, memory, swap_bytes, temperature, pressure FROM system WHERE time >= ? ORDER BY time",
+            since
+        ) {
             statement in
             func optional(_ column: Int32) -> Double? {
                 sqlite3_column_type(statement, column) == SQLITE_NULL ? nil : sqlite3_column_double(statement, column)
             }
             points.append(
                 HistoryPoint(
-                    time: sqlite3_column_double(statement, 0), cpu: optional(1), memory: optional(2), swap: optional(3),
+                    time: sqlite3_column_double(statement, 0), cpu: optional(1), memory: optional(2),
+                    swapBytes: optional(3),
                     temperature: optional(4), pressure: optional(5)))
         }
         return points
@@ -184,9 +198,9 @@ final class HistoryRecorder {
 extension HistoryPoint {
     /// The reading as one history point, stamped now.
     init(_ reading: VitalsReading, time: Double = Date().timeIntervalSince1970) {
-        let swap = reading.swap.flatMap { $0.totalBytes > 0 ? Double($0.usedBytes) / Double($0.totalBytes) : nil }
         self.init(
-            time: time, cpu: reading.cpu?.total, memory: reading.memory?.usage, swap: swap,
+            time: time, cpu: reading.cpu?.total, memory: reading.memory?.usage,
+            swapBytes: reading.swap.map { Double($0.usedBytes) },
             temperature: reading.temperatures?.headline, pressure: reading.pressure.level)
     }
 }

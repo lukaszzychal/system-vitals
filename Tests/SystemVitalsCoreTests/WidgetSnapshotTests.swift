@@ -14,7 +14,7 @@ struct WidgetSnapshotTests {
     }
 
     private func point(_ time: Double, cpu: Double) -> HistoryPoint {
-        HistoryPoint(time: time, cpu: cpu, memory: 0.8, swap: 0.5, temperature: 48, pressure: 1)
+        HistoryPoint(time: time, cpu: cpu, memory: 0.8, swapBytes: 5e9, temperature: 48, pressure: 1)
     }
 
     @Test("the latest reading, the three heaviest apps by memory and the alert count are kept")
