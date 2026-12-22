@@ -97,6 +97,16 @@ struct AlertSettingsTests {
                 .idleMinutes == 5)
     }
 
+    @Test("swap thresholds saved as a share of the swap files are dropped, other saved rules stay")
+    func oldSwapThresholds() {
+        let old = Data(#"{"rules":{"swap":{"warning":0.75,"critical":0.9},"cpu":{"warning":0.8}}}"#.utf8)
+
+        let loaded = AlertSettings.load(from: old)
+
+        #expect(loaded.rules.swap == AlertRules.defaults.swap)
+        #expect(loaded.rules.cpu.warning == 0.8)
+    }
+
     @Test("a critical threshold below the warning one is lifted to it, durations are never negative")
     func sanitized() {
         var settings = AlertSettings.defaults

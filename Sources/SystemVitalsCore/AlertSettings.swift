@@ -97,7 +97,9 @@ extension ThresholdRule {
 
 extension AlertRules: Codable {
     private enum CodingKeys: String, CodingKey {
-        case memoryPressure, swap, cpu, thermal, appMemory, appCPU, appGrowth
+        case memoryPressure, cpu, thermal, appMemory, appCPU, appGrowth
+        /// A new key: "swap" held a share of the swap files, which would mean something else now.
+        case swap = "swapShareOfRAM"
     }
 
     public init(from decoder: Decoder) throws {

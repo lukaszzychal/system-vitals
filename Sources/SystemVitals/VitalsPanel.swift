@@ -127,7 +127,7 @@ private struct MemorySection: View {
             .font(.caption)
             if let swap, swap.totalBytes > 0 {
                 HStack(spacing: 4) {
-                    detail("Swap: \(bytes(swap.usedBytes)) z \(bytes(swap.totalBytes))")
+                    detail("Swap: \(bytes(swap.usedBytes))")
                     InfoButton(text: Glossary.swap)
                 }
             }

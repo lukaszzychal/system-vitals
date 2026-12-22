@@ -3,7 +3,8 @@
 public struct AlertRules: Equatable, Sendable {
     /// Value: 0 normal, 1 warning (yellow), 2 critical (red).
     public var memoryPressure: ThresholdRule
-    /// Share of the swap files in use.
+    /// Swap in use as a share of physical RAM, watched only while memory pressure is raised. Not a share of
+    /// the swap files: macOS grows and shrinks those to fit, so they are nearly full most of the time.
     public var swap: ThresholdRule
     /// Share of all cores in use.
     public var cpu: ThresholdRule
@@ -18,7 +19,7 @@ public struct AlertRules: Equatable, Sendable {
 
     public static let defaults = AlertRules(
         memoryPressure: ThresholdRule(warning: 1, critical: 2, warningAfter: 300, criticalAfter: 0),
-        swap: ThresholdRule(warning: 0.75, critical: 0.9, warningAfter: 600, criticalAfter: 300),
+        swap: ThresholdRule(warning: 0.25, critical: 0.5, warningAfter: 600, criticalAfter: 300),
         cpu: ThresholdRule(warning: 0.9, critical: nil, warningAfter: 120, criticalAfter: 0),
         thermal: ThresholdRule(warning: 2, critical: 3, warningAfter: 0, criticalAfter: 0),
         appMemory: ThresholdRule(warning: 0.25, critical: 0.5, warningAfter: 600, criticalAfter: 60),
@@ -75,14 +76,14 @@ public enum AlertSignals {
                     detail: "Brakuje RAM-u: macOS kompresuje pamięć i zapisuje ją na dysk, więc Mac może zwalniać. "
                         + "Zamknij nieużywane aplikacje lub karty."))
         }
-        if let swap = inputs.swap, swap.totalBytes > 0 {
-            let share = Double(swap.usedBytes) / Double(swap.totalBytes)
+        if let swap = inputs.swap, inputs.totalMemoryBytes > 0, let pressure = inputs.pressure.level, pressure >= 1 {
+            let share = Double(swap.usedBytes) / Double(inputs.totalMemoryBytes)
             signals.append(
                 AlertSignal(
                     id: "swap", metric: .swap, value: share, rule: rules.swap,
-                    summary: "Swap zajęty w \(percent(share))",
-                    detail: "\(memory(swap.usedBytes)) z \(memory(swap.totalBytes)) pamięci leży na dysku. "
-                        + "Mac zwalnia, gdy musi ją stamtąd czytać."))
+                    summary: "Dużo swapu: \(memory(swap.usedBytes))",
+                    detail: "Na dysku leży tyle danych, ile mieści \(percent(share)) RAM-u, a pamięci nadal brakuje. "
+                        + "Mac zwalnia, gdy musi je stamtąd czytać."))
         }
         if let cpu = inputs.cpuTotal {
             signals.append(

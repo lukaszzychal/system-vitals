@@ -27,7 +27,9 @@ enum Glossary {
 
     static let swap =
         "Swap: dane wypchnięte z RAM do pliku na dysku SSD, gdy brakuje pamięci. Dysk jest wolniejszy niż RAM, "
-        + "więc dużo swapu oznacza spowolnienia przy przełączaniu aplikacji i dodatkowe zużycie SSD."
+        + "więc dużo swapu może spowalniać przełączanie aplikacji. macOS sam powiększa i zmniejsza pliki swapu, "
+        + "dlatego nie ma stałego limitu, a liczy się ilość w GB i ciśnienie pamięci. Dane odłożone wcześniej "
+        + "zostają na dysku, dopóki program ich nie potrzebuje, także gdy RAM jest już wolny."
 
     static let temperature =
         "Temperatura: najcieplejszy czujnik samego układu (procesor, grafika i pamięć w jednej kości). "
@@ -84,8 +86,9 @@ enum Glossary {
         let growth = Int(((rules.appGrowth.warning ?? 0) / Double(1 << 30)).rounded())
         return "Alerty sprawdzamy co 15 s. Ostrzeżenie (pomarańczowe) i stan krytyczny (czerwony):\n"
             + "• ciśnienie pamięci żółte przez \(minutes(rules.memoryPressure.warningAfter)), czerwone od razu;\n"
-            + "• swap ponad \(percent(rules.swap.warning)) przez \(minutes(rules.swap.warningAfter)), "
-            + "ponad \(percent(rules.swap.critical));\n"
+            + "• swap ponad \(percent(rules.swap.warning)) RAM-u przez \(minutes(rules.swap.warningAfter)), "
+            + "ponad \(percent(rules.swap.critical)) przez \(minutes(rules.swap.criticalAfter)), "
+            + "tylko przy podwyższonym ciśnieniu pamięci;\n"
             + "• CPU ponad \(percent(rules.cpu.warning)) przez \(minutes(rules.cpu.warningAfter));\n"
             + "• stan termiczny wysoki lub krytyczny;\n"
             + "• aplikacja zajmuje ponad \(percent(rules.appMemory.warning)) RAM-u przez "
