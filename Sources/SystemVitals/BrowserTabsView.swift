@@ -80,15 +80,20 @@ private struct TabRow: View {
             }
         }
         .font(.caption)
+        .help(
+            "Pamięć JS: ile pamięci zajmuje JavaScript tej strony (szacunek; karty jednej witryny mogą ją dzielić). "
+                + "Elementy strony: liczba elementów HTML. CPU: część czasu, w której strona blokowała procesor.")
     }
 
     private func details(_ weight: TabWeight) -> String {
         var parts = [tab.host]
         if let heap = tab.jsHeapBytes {
-            parts.append("JS ~\(ByteFormat.memory(heap, decimalSeparator: Locale.current.decimalSeparator ?? ","))")
+            parts.append(
+                "pamięć JS ~\(ByteFormat.memory(heap, decimalSeparator: Locale.current.decimalSeparator ?? ","))")
         }
         if let nodes = tab.domNodes {
-            parts.append(nodes >= 1000 ? "\(Int((Double(nodes) / 1000).rounded())) tys. el." : "\(nodes) el.")
+            let count = nodes >= 1000 ? "\(Int((Double(nodes) / 1000).rounded())) tys." : "\(nodes)"
+            parts.append("\(count) elementów strony")
         }
         if let busy = tab.busyShare, busy >= 0.005 { parts.append("CPU \(Int((busy * 100).rounded()))%") }
         return parts.joined(separator: " · ")
