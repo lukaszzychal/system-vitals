@@ -172,7 +172,7 @@ struct AlertSignalTests {
         let values = Dictionary(full.map { ($0.metric, $0.value) }, uniquingKeysWith: { first, _ in first })
         #expect(values[.cpu] == 0.95)
         #expect(values[.memoryPressure] == 1)
-        #expect(abs((values[.swap] ?? 0) - 44.0 / 45) < 1e-9)
+        #expect(abs((values[.swap] ?? 0) - 44.0 / 64) < 1e-9)  // of RAM, not of the swap files
         #expect(values[.thermal] == 2)
         #expect(unreadable.isEmpty)
     }
@@ -247,5 +247,47 @@ struct AlertBarLevelTests {
         ])
 
         #expect(levels == [.memory: .critical, .cpu: .warning])
+    }
+}
+
+@Suite("Swap alert")
+struct SwapAlertTests {
+    private let gib: UInt64 = 1 << 30
+
+    private func swapSignal(used: UInt64, total: UInt64, pressure: MemoryPressure) -> AlertSignal? {
+        AlertSignals.make(
+            AlertInputs(
+                cpuTotal: nil, pressure: pressure, swap: SwapUsage(totalBytes: total * gib, usedBytes: used * gib),
+                thermalLevel: nil, totalMemoryBytes: 64 * gib, coreCount: 12, apps: [], memoryGrowthPerHour: [:])
+        ).first { $0.metric == .swap }
+    }
+
+    @Test("nearly full swap files are no alert: macOS grows and shrinks them to fit")
+    func nearlyFullFiles() throws {
+        let signal = try #require(swapSignal(used: 9, total: 10, pressure: .warning))
+
+        #expect(signal.value < (signal.rule.warning ?? 0))
+    }
+
+    @Test("a lot of swap counts only while memory pressure is raised")
+    func needsPressure() throws {
+        #expect(swapSignal(used: 40, total: 45, pressure: .normal) == nil)
+        #expect(swapSignal(used: 40, total: 45, pressure: .unknown) == nil)
+        let signal = try #require(swapSignal(used: 40, total: 45, pressure: .warning))
+        #expect(signal.value > (signal.rule.critical ?? 1))
+    }
+
+    @Test("an active swap alert clears when pressure returns to normal")
+    func clears() throws {
+        var tracker = AlertTracker()
+        let signal = try #require(swapSignal(used: 40, total: 45, pressure: .critical))
+        _ = tracker.update([signal], now: 0)
+        _ = tracker.update([signal], now: 700)
+        #expect(tracker.active.map(\.signal.metric) == [.swap])
+
+        let relieved = swapSignal(used: 40, total: 45, pressure: .normal)
+        _ = tracker.update([relieved].compactMap { $0 }, now: 715)
+
+        #expect(tracker.active.isEmpty)
     }
 }

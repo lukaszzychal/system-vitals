@@ -12,10 +12,17 @@ struct AlertSettingsView: View {
                 {
                     MinutesRow(title: "Żółte przez", seconds: duration(\.memoryPressure.warningAfter))
                 }
-                rule(.swap, "Swap", "Część pamięci zrzucona na dysk.") {
-                    PercentRow(title: "Ostrzeżenie od", share: threshold(\.swap.warning, 0.75), range: 0.3...0.95)
+                rule(
+                    .swap, "Swap",
+                    "Dane zrzucone na dysk, jako część RAM-u (\(ramText)). Tylko przy podwyższonym ciśnieniu pamięci."
+                ) {
+                    PercentRow(
+                        title: "Ostrzeżenie od", share: threshold(\.swap.warning, 0.25), range: 0.05...1,
+                        note: gigabytes(model.alertSettings.rules.swap.warning))
                     MinutesRow(title: "trwające", seconds: duration(\.swap.warningAfter))
-                    PercentRow(title: "Krytyczne od", share: threshold(\.swap.critical, 0.9), range: 0.5...1)
+                    PercentRow(
+                        title: "Krytyczne od", share: threshold(\.swap.critical, 0.5), range: 0.1...2,
+                        note: gigabytes(model.alertSettings.rules.swap.critical))
                     MinutesRow(title: "trwające", seconds: duration(\.swap.criticalAfter))
                 }
                 rule(.cpu, "Procesor (całość)", nil) {
