@@ -19,6 +19,9 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
     private let notifier = AlertNotifier()
     private lazy var alertMonitor = AlertMonitor(model: model, notifier: notifier)
     private var settingsWindow: NSWindow?
+    /// The panel's content while it is open, an empty view while it is closed: a hidden SwiftUI view
+    /// would still re-render on every 2-second reading (measured: +1% of a core after the first opening).
+    private let panelHost = NSHostingController(rootView: AnyView(EmptyView()))
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Self.seedPosition()
@@ -30,9 +33,8 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
 
         popover.behavior = .transient
         popover.delegate = self
-        let hosting = NSHostingController(rootView: VitalsPanel(model: model))
-        hosting.sizingOptions = .preferredContentSize  // the popover follows rows expanding and collapsing
-        popover.contentViewController = hosting
+        panelHost.sizingOptions = .preferredContentSize  // the popover follows rows expanding and collapsing
+        popover.contentViewController = panelHost
 
         observeModel()
         sampler.start(every: Self.sampleInterval) { [weak self] reading in
@@ -84,6 +86,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
 
     private func showPanel() {
         guard let button = item?.button, !popover.isShown else { return }
+        panelHost.rootView = AnyView(VitalsPanel(model: model))
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
     }
@@ -95,6 +98,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
             window.title = "Ustawienia alertów"
             window.styleMask = [.titled, .closable, .resizable]
             window.isReleasedWhenClosed = false
+            window.delegate = self
             // Tall enough to show every rule; never taller than the screen.
             let height = min(780, (NSScreen.main?.visibleFrame.height ?? 800) - 80)
             window.setContentSize(NSSize(width: 460, height: height))
@@ -121,7 +125,18 @@ extension MenuBarController: NSPopoverDelegate {
     }
 
     func popoverDidClose(_ notification: Notification) {
+        panelHost.rootView = AnyView(EmptyView())
         processSampler.stop()
         model.appList = nil
+    }
+}
+
+extension MenuBarController: NSWindowDelegate {
+    /// Drop the closed settings window: kept around, its SwiftUI view would keep re-rendering.
+    func windowWillClose(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, window === settingsWindow else { return }
+        // AppKit may keep a closed window around for a while; detach the SwiftUI content right away.
+        window.contentViewController = nil
+        settingsWindow = nil
     }
 }
