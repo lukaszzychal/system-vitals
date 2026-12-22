@@ -1,0 +1,46 @@
+import Foundation
+import SystemVitalsCore
+
+/// Checks the thresholds in the background. System values come from the 2-second sampler; the
+/// per-app values need a walk over every process (~40 ms), so that runs only every `interval`.
+@MainActor
+final class AlertMonitor {
+    static let interval: TimeInterval = 15
+
+    private let model: VitalsModel
+    private let notifier: AlertNotifier
+    private let processes = ProcessSampler()
+    private var tracker = AlertTracker()
+    private var growth = MemoryGrowth()
+    private let coreCount = ProcessInfo.processInfo.activeProcessorCount
+
+    init(model: VitalsModel, notifier: AlertNotifier) {
+        self.model = model
+        self.notifier = notifier
+    }
+
+    func start() {
+        processes.start(every: Self.interval) { [weak self] list in
+            Task { @MainActor in self?.check(list) }
+        }
+    }
+
+    private func check(_ list: AppListReading) {
+        // The first round has no CPU baseline yet: app CPU would read 0, which is harmless but pointless.
+        guard list.cpuReady, let reading = model.reading else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        growth.record(list.groups, now: now)
+        let inputs = AlertInputs(
+            cpuTotal: reading.cpu?.total, pressure: reading.pressure, swap: reading.swap,
+            thermalLevel: reading.thermalState.rawValue, totalMemoryBytes: reading.memory?.totalBytes ?? 0,
+            coreCount: coreCount, apps: list.groups, memoryGrowthPerHour: growth.perHour())
+
+        let changes = tracker.update(AlertSignals.make(inputs), now: now)
+        model.alerts = tracker.active
+        guard model.notificationsEnabled else { return }
+        notifier.requestPermission()  // switched on later in the panel
+        for change in changes where change.notify {
+            notifier.send(change)
+        }
+    }
+}

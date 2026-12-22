@@ -6,11 +6,16 @@ import SystemVitalsCore
 struct VitalsPanel: View {
     @Bindable var model: VitalsModel
 
+    /// A popover taller than the screen gets its top cut off: keep a margin under the menu bar.
+    private static var maxHeight: CGFloat { (NSScreen.main?.visibleFrame.height ?? 900) - 24 }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("System Vitals")
                 .font(.headline)
             if let reading = model.reading {
+                AlertsSection(model: model)
+                Divider()
                 CPUSection(load: reading.cpu)
                 MemorySection(memory: reading.memory, pressure: reading.pressure, swap: reading.swap)
                 TemperatureSection(summary: reading.temperatures, thermalState: reading.thermalState)
@@ -33,6 +38,7 @@ struct VitalsPanel: View {
         }
         .padding(16)
         .frame(width: 380, alignment: .leading)
+        .frame(maxHeight: Self.maxHeight)
         // Opaque: on macOS 26 the glass popover lets a bright wallpaper wash out the grey details.
         .background(Color(nsColor: .windowBackgroundColor))
     }
