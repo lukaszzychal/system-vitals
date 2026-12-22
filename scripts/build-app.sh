@@ -6,9 +6,11 @@ cd "$(dirname "$0")/.."
 APP="build/System Vitals.app"
 VERSION="$(cat VERSION)"
 BUILD_NUMBER="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
-BUILD_FLAGS=(-c release --product SystemVitals)
-swift build "${BUILD_FLAGS[@]}"
-BINARY="$(swift build "${BUILD_FLAGS[@]}" --show-bin-path)/SystemVitals"
+swift build -c release --product SystemVitals
+swift build -c release --product SystemVitalsWidget
+BIN_DIR="$(swift build -c release --show-bin-path)"
+BINARY="$BIN_DIR/SystemVitals"
+WIDGET="$APP/Contents/PlugIns/SystemVitalsWidget.appex"
 
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
@@ -32,8 +34,33 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </plist>
 PLIST
 
-# Ad-hoc signature: enough for local use and for notification permission later.
-codesign --force --deep --sign - "$APP"
+# Desktop widget: a WidgetKit extension inside the app.
+mkdir -p "$WIDGET/Contents/MacOS"
+cp "$BIN_DIR/SystemVitalsWidget" "$WIDGET/Contents/MacOS/SystemVitalsWidget"
+cat > "$WIDGET/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>SystemVitalsWidget</string>
+  <key>CFBundleDisplayName</key><string>System Vitals</string>
+  <key>CFBundleIdentifier</key><string>dev.lukaszzychal.system-vitals.widget</string>
+  <key>CFBundleExecutable</key><string>SystemVitalsWidget</string>
+  <key>CFBundlePackageType</key><string>XPC!</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
+  <key>CFBundleVersion</key><string>$BUILD_NUMBER</string>
+  <key>CFBundleDevelopmentRegion</key><string>pl</string>
+  <key>LSMinimumSystemVersion</key><string>14.0</string>
+  <key>NSExtension</key>
+  <dict><key>NSExtensionPointIdentifier</key><string>com.apple.widgetkit-extension</string></dict>
+</dict>
+</plist>
+PLIST
+
+# Ad-hoc signature: enough for local use. The widget first, with its sandbox entitlements; --deep on
+# the app would sign it again without them.
+codesign --force --sign - --entitlements scripts/widget.entitlements "$WIDGET"
+codesign --force --sign - "$APP"
 echo "Built: $APP"
 
 if [[ "${1:-}" == "--install" ]]; then

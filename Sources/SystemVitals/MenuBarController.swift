@@ -22,6 +22,10 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
     private var historyWindow: NSWindow?
     private let historyStore = HistoryStore()
     private lazy var historyRecorder = historyStore.map { HistoryRecorder(store: $0) }
+    /// A development copy must not overwrite the installed app's widget data.
+    private let widgetPublisher =
+        CommandLine.arguments.contains("--second-instance") && !CommandLine.arguments.contains("--publish-widget")
+        ? nil : WidgetPublisher()
     /// The panel's content while it is open, an empty view while it is closed: a hidden SwiftUI view
     /// would still re-render on every 2-second reading (measured: +1% of a core after the first opening).
     private let panelHost = NSHostingController(rootView: AnyView(EmptyView()))
@@ -47,7 +51,12 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
         model.openAlertSettings = { [weak self] in self?.showAlertSettings() }
         // Development and screenshots: open the window straight away.
         if historyStore != nil { model.openHistory = { [weak self] in self?.showHistory() } }
-        alertMonitor.onCheck = { [weak self] reading, groups in self?.historyRecorder?.record(reading, apps: groups) }
+        alertMonitor.onCheck = { [weak self] reading, groups, alertCount in
+            let point = HistoryPoint(reading)
+            self?.historyRecorder?.record(point, apps: groups)
+            self?.widgetPublisher?.publish(
+                point, apps: groups, totalMemoryBytes: reading.memory?.totalBytes ?? 0, alertCount: alertCount)
+        }
         if CommandLine.arguments.contains("--open-alert-settings") { showAlertSettings() }
         if CommandLine.arguments.contains("--open-history") { showHistory() }
         if model.notificationsEnabled { notifier.requestPermission() }

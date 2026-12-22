@@ -36,7 +36,14 @@ struct HistoryView: View {
         }
         .padding(16)
         .frame(minWidth: 560, minHeight: 420)
-        .task(id: range) { await reload() }
+        // Refreshes while the window is open, at the pace new readings are recorded. The task ends
+        // when the window closes, because its content is dropped then.
+        .task(id: range) {
+            while !Task.isCancelled {
+                await reload()
+                try? await Task.sleep(for: .seconds(15))
+            }
+        }
     }
 
     @ViewBuilder private var content: some View {
