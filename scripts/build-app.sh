@@ -73,6 +73,8 @@ if [[ "${1:-}" == "--install" ]]; then
   rm -rf "$HOME/Applications/System Vitals.app"
   cp -R "$APP" "$HOME/Applications/"
   "$LSREGISTER" -f "$HOME/Applications/System Vitals.app"
+  # A widget process of the old version keeps running and macOS rejects its reloads; it restarts on demand.
+  pkill -f "Applications/System Vitals.app/Contents/PlugIns/SystemVitalsWidget.appex/" 2>/dev/null || true
   open "$HOME/Applications/System Vitals.app"
   echo "Installed and started: ~/Applications/System Vitals.app"
 fi
