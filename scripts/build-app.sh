@@ -61,6 +61,10 @@ PLIST
 # the app would sign it again without them.
 codesign --force --sign - --entitlements scripts/widget.entitlements "$WIDGET"
 codesign --force --sign - "$APP"
+# Keep the build copy out of LaunchServices: two registered copies with different build numbers make
+# macOS refuse every widget reload ("Bundle version did not match").
+LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister
+"$LSREGISTER" -u "$PWD/$APP" 2>/dev/null || true
 echo "Built: $APP"
 
 if [[ "${1:-}" == "--install" ]]; then
@@ -68,6 +72,7 @@ if [[ "${1:-}" == "--install" ]]; then
   pkill -x SystemVitals 2>/dev/null || true
   rm -rf "$HOME/Applications/System Vitals.app"
   cp -R "$APP" "$HOME/Applications/"
+  "$LSREGISTER" -f "$HOME/Applications/System Vitals.app"
   open "$HOME/Applications/System Vitals.app"
   echo "Installed and started: ~/Applications/System Vitals.app"
 fi

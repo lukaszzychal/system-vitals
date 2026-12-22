@@ -94,12 +94,13 @@ struct VitalsWidgetView: View {
 
     private func header(_ snapshot: WidgetSnapshot) -> some View {
         HStack(spacing: 4) {
-            if snapshot.alertCount > 0 {
-                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                Text("Alerty: \(snapshot.alertCount)")
-            } else if snapshot.isStale(now: entry.date.timeIntervalSince1970) {
+            // Old data first: an old alert count must not look current.
+            if snapshot.isStale(now: entry.date.timeIntervalSince1970) {
                 Image(systemName: "clock")
                 Text("Dane z \(Date(timeIntervalSince1970: snapshot.time), format: .dateTime.hour().minute())")
+            } else if snapshot.alertCount > 0 {
+                Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                Text("Alerty: \(snapshot.alertCount)")
             } else {
                 Text("System Vitals")
             }

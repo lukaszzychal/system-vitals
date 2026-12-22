@@ -94,6 +94,9 @@ small or medium widget onto the desktop (or into Notification Center).
   view. When the app is not running, the widget shows the time of the last data.
 - If the widget is missing from the gallery, start the app once from `~/Applications` and reopen
   **Edit Widgets…**.
+- If the widget shows old values and does not change, macOS may still know an older copy of the app.
+  Re-register the installed one and restart the widget service:
+  `/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f ~/Applications/"System Vitals.app" && killall chronod`
 
 ## Uninstall
 
