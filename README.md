@@ -15,7 +15,8 @@ History: the last 7 days of CPU, memory, swap and temperature (every 15 s) and t
 minute) are kept in a local SQLite file; the "Historia" window shows charts for 1 hour, 24 hours or 7 days
 and the apps that used the most (refreshed every 15 s while open). Nothing leaves the Mac.
 Desktop widget (small and medium): CPU, memory, temperature, the last hour and the three heaviest apps.
-**Planned:** a browser extension for per-tab usage (maybe).
+Browser extension (Brave, Chrome, Edge): tabs with an estimated weight inside the browser's row, and
+putting tabs to sleep one by one or all unused for over 30 minutes.
 
 Plan and decisions (in Polish): `docs/PROPOSAL.md`, `docs/COMPARISON.md`, `docs/adr/`.
 
@@ -98,12 +99,35 @@ small or medium widget onto the desktop (or into Notification Center).
   Re-register the installed one and restart the widget service:
   `/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f ~/Applications/"System Vitals.app" && killall chronod`
 
+## Browser extension
+
+Shows the browser's tabs in its expanded row (heaviest first) and puts tabs to sleep (Brave, Chrome, Edge,
+Vivaldi, Chromium).
+
+1. Install and start the app once: it registers its native messaging host with the browsers it finds.
+2. Open `brave://extensions` (or `chrome://extensions`), switch on **Developer mode**, click **Load unpacked**,
+   press ⌘⇧G and paste `~/Applications/System Vitals.app/Contents/Resources/browser-extension`.
+3. Open the panel and expand the browser's row. The first list appears within 30 seconds.
+
+What it can and cannot show:
+
+- Extensions in a normal browser get no per-tab memory or CPU. The weight is an estimate measured inside
+  each page: JavaScript heap (`performance.memory`; pages of one site may share it), element count and the
+  share of time the page blocked its main thread. Exact numbers: the browser's Task Manager (⇧⎋).
+- The extension sends only those numbers plus each tab's title and address to the host on this Mac, which
+  writes `tabs-<browser>.json` next to the history. Nothing goes online. Sleep requests travel back as
+  small files in `tab-commands/`.
+- Putting a tab to sleep is the browser's own "discard": the tab stays in the tab strip and reloads when
+  clicked. The active, pinned and playing tabs are never put to sleep in bulk.
+- After updating the app, click **Reload** on the extension in `brave://extensions`.
+
 ## Uninstall
 
 ```sh
 pkill -x SystemVitals
 rm -rf ~/Applications/"System Vitals.app"
-rm -rf ~/Library/"Application Support"/SystemVitals      # lock file and history (history.sqlite)
+rm -rf ~/Library/"Application Support"/SystemVitals      # lock file, history, widget and tab files
+rm -f ~/Library/"Application Support"/{BraveSoftware/Brave-Browser,Google/Chrome}/NativeMessagingHosts/dev.lukaszzychal.system_vitals.json
 defaults delete dev.lukaszzychal.system-vitals           # settings
 ```
 

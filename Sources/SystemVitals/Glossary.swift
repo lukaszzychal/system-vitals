@@ -58,6 +58,18 @@ enum Glossary {
         + "administratora. Aplikacja ich nie prosi o nie, więc tych procesów nie liczy."
 
     /// Built from the author's current rules, so the bubble never shows a threshold the app does not use.
+    static let browserTabs =
+        "Karty pochodzą z rozszerzenia System Vitals w przeglądarce. Waga to szacunek z wnętrza strony: "
+        + "pamięć JavaScriptu (strony jednej witryny mogą ją dzielić), liczba elementów strony i część czasu, "
+        + "w której strona blokowała procesor. Przeglądarka nie daje rozszerzeniom prawdziwej pamięci karty; "
+        + "dokładne liczby pokazuje jej Menedżer zadań (Shift+Esc). Czerwona: JS od 200 MB, zajęta od 10% albo "
+        + "od 50 tys. elementów; pomarańczowa: od 50 MB, 2% albo 10 tys. Uśpiona karta zwalnia pamięć, zostaje "
+        + "na pasku i wczytuje się po kliknięciu. Aktywna, przypięta i grająca karta nie jest usypiana hurtem."
+
+    static let browserTabsMissing =
+        "Zainstaluj rozszerzenie System Vitals, żeby zobaczyć tu karty z szacunkową wagą i usypiać je "
+        + "(instrukcja w README, sekcja „Browser extension”)."
+
     static let history =
         "Historia jest zapisywana tylko na tym Macu (plik history.sqlite w Application Support) i trzyma 7 dni. "
         + "Odczyty systemu co 15 sekund, a co minutę aplikacje, które najwięcej zużywały CPU i pamięci. "

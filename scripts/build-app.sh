@@ -8,6 +8,7 @@ VERSION="$(cat VERSION)"
 BUILD_NUMBER="$(git rev-list --count HEAD 2>/dev/null || echo 1)"
 swift build -c release --product SystemVitals
 swift build -c release --product SystemVitalsWidget
+swift build -c release --product SystemVitalsBrowserHost
 BIN_DIR="$(swift build -c release --show-bin-path)"
 BINARY="$BIN_DIR/SystemVitals"
 WIDGET="$APP/Contents/PlugIns/SystemVitalsWidget.appex"
@@ -15,6 +16,9 @@ WIDGET="$APP/Contents/PlugIns/SystemVitalsWidget.appex"
 rm -rf "$APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp "$BINARY" "$APP/Contents/MacOS/SystemVitals"
+# Browser extension support: the native messaging host and the unpacked extension to load in the browser.
+cp "$BIN_DIR/SystemVitalsBrowserHost" "$APP/Contents/MacOS/SystemVitalsBrowserHost"
+cp -R browser-extension "$APP/Contents/Resources/browser-extension"
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -60,6 +64,7 @@ PLIST
 # Ad-hoc signature: enough for local use. The widget first, with its sandbox entitlements; --deep on
 # the app would sign it again without them.
 codesign --force --sign - --entitlements scripts/widget.entitlements "$WIDGET"
+codesign --force --sign - "$APP/Contents/MacOS/SystemVitalsBrowserHost"
 codesign --force --sign - "$APP"
 # Keep the build copy out of LaunchServices: two registered copies with different build numbers make
 # macOS refuse every widget reload ("Bundle version did not match").

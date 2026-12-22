@@ -15,6 +15,8 @@ let package = Package(
         .executableTarget(
             name: "SystemVitalsWidget", dependencies: ["SystemVitalsCore"],
             linkerSettings: [.unsafeFlags(["-Xlinker", "-e", "-Xlinker", "_NSExtensionMain"])]),
+        // Native messaging host for the browser extension, packed into the app by scripts/build-app.sh.
+        .executableTarget(name: "SystemVitalsBrowserHost", dependencies: ["SystemVitalsCore"]),
         .testTarget(name: "SystemVitalsCoreTests", dependencies: ["SystemVitalsCore"]),
     ]
 )
