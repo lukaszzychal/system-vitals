@@ -6,8 +6,10 @@ XPC services) and every running copy is shown as a separate instance.
 
 **Works today:** CPU (all cores, E/P clusters, per-core bars), memory (used, available, compressed,
 pressure, swap), temperatures (chip, battery, thermal state), app list with search, sorting, process roles,
-quit and force quit, info bubbles with definitions, text or icon labels in the menu bar.
-**Planned:** threshold alerts with duration and hysteresis, history and charts, a desktop widget.
+quit and force quit, info bubbles with definitions, text or icon labels in the menu bar, threshold alerts
+(memory pressure, swap, CPU, heat, and per app: memory, CPU, memory growth) with a duration, hysteresis and
+macOS notifications; values under an alert turn orange or red in the menu bar.
+**Planned:** editable thresholds, history and charts, a desktop widget.
 
 Plan and decisions (in Polish): `docs/PROPOSAL.md`, `docs/COMPARISON.md`, `docs/adr/`.
 
@@ -55,7 +57,9 @@ stops first) and starts it. No administrator password is needed.
 - On macOS 26, if the item does not appear, allow it in **System Settings → Menu Bar**.
 - On a MacBook with a notch and a full menu bar, macOS hides items that do not fit. Hold **⌘** and drag
   the item to the right to give it a better place; macOS remembers it.
-- No permissions are requested. Processes of root and other users (system daemons) cannot be read
+- macOS asks once whether System Vitals may send notifications (alerts). Notifications can be switched off
+  in the panel; alerts still show there and in the menu bar colours.
+- No other permissions are requested. Processes of root and other users (system daemons) cannot be read
   without administrator rights, so the panel counts them as "without access" instead of guessing.
 
 ### Start at login
@@ -101,7 +105,8 @@ swift test                                              # domain tests (Swift Te
 xcrun swift format lint --strict -r Sources Tests Package.swift
 bash scripts/build-app.sh
 "build/System Vitals.app/Contents/MacOS/SystemVitals" --dump-apps          # grouped app list in the terminal
-"build/System Vitals.app/Contents/MacOS/SystemVitals" --second-instance &  # run next to the installed copy
+"build/System Vitals.app/Contents/MacOS/SystemVitals" --dump-alerts        # alerts the current state would raise
+"build/System Vitals.app/Contents/MacOS/SystemVitals" --second-instance -notificationsEnabled NO &  # next to the installed copy, silent
 ```
 
 `Sources/SystemVitalsCore` is the pure domain (no system calls, tested first); `Sources/SystemVitals` holds

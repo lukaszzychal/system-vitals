@@ -1,5 +1,5 @@
 /// What a menu bar value is about; the app picks a word ("CPU") or an icon for it.
-public enum Metric: Equatable, Sendable {
+public enum Metric: Hashable, Sendable {
     case cpu, memory, temperature
 }
 

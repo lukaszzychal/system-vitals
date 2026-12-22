@@ -8,20 +8,25 @@ enum MenuBarTitle {
     /// A figure space keeps "5%" as wide as "12%", so the item does not jitter every two seconds.
     private static let figureSpace = "\u{2007}"
 
-    static func attributed(_ segments: [LabelSegment], style: LabelStyle) -> NSAttributedString {
+    /// `levels`: values under an alert are drawn orange (warning) or red (critical).
+    static func attributed(
+        _ segments: [LabelSegment], style: LabelStyle, levels: [Metric: AlertLevel] = [:]
+    ) -> NSAttributedString {
         let title = NSMutableAttributedString()
         for (index, segment) in segments.enumerated() {
+            let color = levels[segment.metric].flatMap(AlertStyle.nsColor)
             if index > 0 { title.append(text(style == .icons ? "  " : " · ")) }
             switch style {
             case .text:
                 let word = MenuBarLabel.word(segment.metric)
-                title.append(text(word.isEmpty ? padded(segment.value) : "\(word) \(padded(segment.value))"))
+                if !word.isEmpty { title.append(text("\(word) ")) }
+                title.append(text(padded(segment.value), color: color))
             case .icons:
                 if let icon = icon(for: segment.metric) {
                     title.append(icon)
                     title.append(text(" "))
                 }
-                title.append(text(padded(segment.value)))
+                title.append(text(padded(segment.value), color: color))
             }
         }
         return title
@@ -31,8 +36,10 @@ enum MenuBarTitle {
         value.count == 2 && value.hasSuffix("%") ? figureSpace + value : value
     }
 
-    private static func text(_ string: String) -> NSAttributedString {
-        NSAttributedString(string: string, attributes: [.font: font])
+    private static func text(_ string: String, color: NSColor? = nil) -> NSAttributedString {
+        var attributes: [NSAttributedString.Key: Any] = [.font: font]
+        if let color { attributes[.foregroundColor] = color }
+        return NSAttributedString(string: string, attributes: attributes)
     }
 
     private static func icon(for metric: Metric) -> NSAttributedString? {

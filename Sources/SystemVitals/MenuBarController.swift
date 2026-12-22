@@ -16,6 +16,8 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
     private let model = VitalsModel()
     private let sampler = VitalsSampler()
     private let processSampler = ProcessSampler()
+    private let notifier = AlertNotifier()
+    private lazy var alertMonitor = AlertMonitor(model: model, notifier: notifier)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Self.seedPosition()
@@ -35,6 +37,9 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
         sampler.start(every: Self.sampleInterval) { [weak self] reading in
             Task { @MainActor in self?.model.reading = reading }
         }
+        notifier.onClick = { [weak self] in self?.showPanel() }
+        if model.notificationsEnabled { notifier.requestPermission() }
+        alertMonitor.start()
     }
 
     /// Without a saved place, a new item starts at the left end of the status area, which the notch
@@ -58,8 +63,11 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
     private func updateButton() {
         guard let button = item?.button else { return }
         let snapshot = model.snapshot
-        button.attributedTitle = MenuBarTitle.attributed(MenuBarLabel.segments(for: snapshot), style: model.labelStyle)
-        button.setAccessibilityLabel(MenuBarLabel.text(for: snapshot))
+        button.attributedTitle = MenuBarTitle.attributed(
+            MenuBarLabel.segments(for: snapshot), style: model.labelStyle,
+            levels: AlertLevel.byBarValue(model.alerts))
+        let alerts = model.alerts.isEmpty ? "" : ", alerty: \(model.alerts.count)"
+        button.setAccessibilityLabel(MenuBarLabel.text(for: snapshot) + alerts)
     }
 
     @objc private func togglePanel() {

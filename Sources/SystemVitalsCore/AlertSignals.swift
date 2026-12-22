@@ -1,0 +1,147 @@
+/// Default thresholds, in one place. Memory is judged by macOS's own pressure level rather than
+/// "RAM used %": macOS fills free memory with cache on purpose, so 85–90% used is normal on a Mac.
+public struct AlertRules: Equatable, Sendable {
+    /// Value: 0 normal, 1 warning (yellow), 2 critical (red).
+    public var memoryPressure: ThresholdRule
+    /// Share of the swap files in use.
+    public var swap: ThresholdRule
+    /// Share of all cores in use.
+    public var cpu: ThresholdRule
+    /// 0 nominal, 1 fair, 2 serious ("wysoki"), 3 critical: macOS already slows the CPU at 2.
+    public var thermal: ThresholdRule
+    /// One app's memory as a share of physical RAM.
+    public var appMemory: ThresholdRule
+    /// One app's CPU in cores (1 = one core fully busy, Activity Monitor's 100%).
+    public var appCPU: ThresholdRule
+    /// One app's memory growth in bytes per hour: the usual sign of a leak.
+    public var appGrowth: ThresholdRule
+
+    public static let defaults = AlertRules(
+        memoryPressure: ThresholdRule(warning: 1, critical: 2, warningAfter: 300, criticalAfter: 0),
+        swap: ThresholdRule(warning: 0.75, critical: 0.9, warningAfter: 600, criticalAfter: 300),
+        cpu: ThresholdRule(warning: 0.9, critical: nil, warningAfter: 120, criticalAfter: 0),
+        thermal: ThresholdRule(warning: 2, critical: 3, warningAfter: 0, criticalAfter: 0),
+        appMemory: ThresholdRule(warning: 0.25, critical: 0.5, warningAfter: 600, criticalAfter: 60),
+        appCPU: ThresholdRule(warning: 1, critical: nil, warningAfter: 300, criticalAfter: 0),
+        appGrowth: ThresholdRule(warning: Double(4 << 30), critical: nil, warningAfter: 0, criticalAfter: 0))
+}
+
+/// What the alerts look at, read once per check.
+public struct AlertInputs: Sendable {
+    public var cpuTotal: Double?
+    public var pressure: MemoryPressure
+    public var swap: SwapUsage?
+    /// `ProcessInfo.ThermalState` raw value; `nil` when unknown.
+    public var thermalLevel: Int?
+    public var totalMemoryBytes: UInt64
+    public var coreCount: Int
+    public var apps: [AppGroup]
+    /// Bytes per hour by app group id, from `MemoryGrowth`.
+    public var memoryGrowthPerHour: [String: Double]
+
+    public init(
+        cpuTotal: Double?, pressure: MemoryPressure, swap: SwapUsage?, thermalLevel: Int?, totalMemoryBytes: UInt64,
+        coreCount: Int, apps: [AppGroup], memoryGrowthPerHour: [String: Double]
+    ) {
+        self.cpuTotal = cpuTotal
+        self.pressure = pressure
+        self.swap = swap
+        self.thermalLevel = thermalLevel
+        self.totalMemoryBytes = totalMemoryBytes
+        self.coreCount = coreCount
+        self.apps = apps
+        self.memoryGrowthPerHour = memoryGrowthPerHour
+    }
+}
+
+/// Builds the signals to watch from one reading, with texts in Polish.
+public enum AlertSignals {
+    private static let separator = ","
+
+    public static func make(_ inputs: AlertInputs, rules: AlertRules = .defaults) -> [AlertSignal] {
+        system(inputs, rules: rules) + inputs.apps.flatMap { app(inputs, $0, rules: rules) }
+    }
+
+    private static func system(_ inputs: AlertInputs, rules: AlertRules) -> [AlertSignal] {
+        var signals: [AlertSignal] = []
+        if let pressure = pressureValue(inputs.pressure) {
+            signals.append(
+                AlertSignal(
+                    id: "memoryPressure", metric: .memoryPressure, value: pressure, rule: rules.memoryPressure,
+                    summary: pressure >= 2 ? "Ciśnienie pamięci: krytyczne" : "Ciśnienie pamięci: podwyższone",
+                    detail: "Brakuje RAM-u: macOS kompresuje pamięć i zapisuje ją na dysk, więc Mac może zwalniać. "
+                        + "Zamknij nieużywane aplikacje lub karty."))
+        }
+        if let swap = inputs.swap, swap.totalBytes > 0 {
+            let share = Double(swap.usedBytes) / Double(swap.totalBytes)
+            signals.append(
+                AlertSignal(
+                    id: "swap", metric: .swap, value: share, rule: rules.swap,
+                    summary: "Swap zajęty w \(percent(share))",
+                    detail: "\(memory(swap.usedBytes)) z \(memory(swap.totalBytes)) pamięci leży na dysku. "
+                        + "Mac zwalnia, gdy musi ją stamtąd czytać."))
+        }
+        if let cpu = inputs.cpuTotal {
+            signals.append(
+                AlertSignal(
+                    id: "cpu", metric: .cpu, value: cpu, rule: rules.cpu,
+                    summary: "Procesor obciążony w \(percent(cpu))",
+                    detail: "Wysokie obciążenie trwa od \(minutes(rules.cpu.warningAfter)). "
+                        + "Sprawdź listę aplikacji posortowaną po CPU."))
+        }
+        if let thermal = inputs.thermalLevel {
+            signals.append(
+                AlertSignal(
+                    id: "thermal", metric: .thermal, value: Double(thermal), rule: rules.thermal,
+                    summary: thermal >= 3 ? "Mac jest bardzo gorący" : "Mac jest gorący",
+                    detail: "Stan termiczny \(thermal >= 3 ? "krytyczny" : "wysoki"): macOS zwalnia procesor, "
+                        + "żeby go schłodzić."))
+        }
+        return signals
+    }
+
+    private static func app(_ inputs: AlertInputs, _ group: AppGroup, rules: AlertRules) -> [AlertSignal] {
+        var signals: [AlertSignal] = []
+        if inputs.totalMemoryBytes > 0 {
+            let share = Double(group.memoryBytes) / Double(inputs.totalMemoryBytes)
+            let ram = memory(inputs.totalMemoryBytes)
+            signals.append(
+                AlertSignal(
+                    id: "appMemory:\(group.id)", metric: .appMemory, value: share, rule: rules.appMemory,
+                    summary: "\(group.name): \(memory(group.memoryBytes)) pamięci",
+                    detail: share >= 1
+                        ? "To więcej niż cały RAM (\(ram)): reszta jest skompresowana albo zrzucona do swapu."
+                        : "To \(percent(share)) RAM-u (\(ram))."))
+        }
+        let cores = group.cpu * Double(inputs.coreCount)
+        signals.append(
+            AlertSignal(
+                id: "appCPU:\(group.id)", metric: .appCPU, value: cores, rule: rules.appCPU,
+                summary: "\(group.name): \(percent(cores)) CPU",
+                detail: "Ponad cały rdzeń przez \(minutes(rules.appCPU.warningAfter)): proces może kręcić się w pętli.")
+        )
+        if let growth = inputs.memoryGrowthPerHour[group.id] {
+            signals.append(
+                AlertSignal(
+                    id: "appGrowth:\(group.id)", metric: .appGrowth, value: growth, rule: rules.appGrowth,
+                    summary: "\(group.name): +\(memory(UInt64(max(growth, 0)))) w godzinę",
+                    detail: "Pamięć aplikacji stale rośnie, to częsty objaw wycieku. Pomaga ponowne uruchomienie."))
+        }
+        return signals
+    }
+
+    private static func pressureValue(_ pressure: MemoryPressure) -> Double? {
+        switch pressure {
+        case .normal: 0
+        case .warning: 1
+        case .critical: 2
+        case .unknown: nil
+        }
+    }
+
+    private static func percent(_ share: Double) -> String { "\(Int((share * 100).rounded()))%" }
+
+    private static func memory(_ bytes: UInt64) -> String { ByteFormat.memory(bytes, decimalSeparator: separator) }
+
+    private static func minutes(_ seconds: Double) -> String { "\(Int((seconds / 60).rounded())) min" }
+}

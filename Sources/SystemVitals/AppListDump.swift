@@ -5,6 +5,7 @@ import SystemVitalsCore
 /// Lets you check grouping and roles without opening the panel.
 enum AppListDump {
     static let argument = "--dump-apps"
+    static let alertsArgument = "--dump-alerts"
     private static let topGroups = 12
 
     static func run() -> Never {
@@ -23,6 +24,39 @@ enum AppListDump {
                     "    \(role.role): \(role.count) proc., \(ByteFormat.memory(role.memoryBytes, decimalSeparator: "."))"
                 )
             }
+        }
+        exit(0)
+    }
+
+    /// `SystemVitals --dump-alerts`: which alerts the current state would raise once their duration has
+    /// passed. Durations are skipped here, so the answer comes in one second instead of ten minutes.
+    static func runAlerts() -> Never {
+        let sampler = ProcessSampler()
+        let ticks = CPUReader.ticks()
+        _ = sampler.sample()
+        Thread.sleep(forTimeInterval: 1)
+        let list = sampler.sample()
+        var cpu: Double?
+        if let ticks, let now = CPUReader.ticks() {
+            cpu = CPULoadCalculator.load(previous: ticks, current: now, efficiencyCoreCount: 0)?.total
+        }
+        let inputs = AlertInputs(
+            cpuTotal: cpu, pressure: MemoryReader.pressure(), swap: MemoryReader.swap(),
+            thermalLevel: ProcessInfo.processInfo.thermalState.rawValue,
+            totalMemoryBytes: MemoryReader.usage()?.totalBytes ?? 0,
+            coreCount: ProcessInfo.processInfo.activeProcessorCount, apps: list.groups, memoryGrowthPerHour: [:])
+        let signals = AlertSignals.make(inputs).map { signal in
+            var signal = signal
+            signal.rule.warningAfter = 0
+            signal.rule.criticalAfter = 0
+            return signal
+        }
+        var tracker = AlertTracker()
+        _ = tracker.update(signals, now: 0)
+        print("\(signals.count) signals checked, \(tracker.active.count) alerts")
+        for alert in tracker.active {
+            print("[\(alert.level == .critical ? "CRITICAL" : "warning")] \(alert.signal.summary)")
+            print("    \(alert.signal.detail)")
         }
         exit(0)
     }

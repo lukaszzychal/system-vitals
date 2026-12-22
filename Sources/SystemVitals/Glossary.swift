@@ -1,3 +1,5 @@
+import SystemVitalsCore
+
 /// Every explanation shown in the info bubbles, in one place (UI language: Polish).
 enum Glossary {
     static let cpu =
@@ -54,4 +56,25 @@ enum Glossary {
     static let denied =
         "Procesy systemowe działające jako administrator (root) można odczytać tylko z uprawnieniami "
         + "administratora. Aplikacja ich nie prosi o nie, więc tych procesów nie liczy."
+
+    /// Built from the rules themselves, so the bubble never shows a threshold the app does not use.
+    static let alerts: String = {
+        let rules = AlertRules.defaults
+        func percent(_ value: Double?) -> String { "\(Int(((value ?? 0) * 100).rounded()))%" }
+        func minutes(_ seconds: Double) -> String { "\(Int((seconds / 60).rounded())) min" }
+        let growth = Int(((rules.appGrowth.warning ?? 0) / Double(1 << 30)).rounded())
+        return "Alerty sprawdzamy co 15 s. Ostrzeżenie (pomarańczowe) i stan krytyczny (czerwony):\n"
+            + "• ciśnienie pamięci żółte przez \(minutes(rules.memoryPressure.warningAfter)), czerwone od razu;\n"
+            + "• swap ponad \(percent(rules.swap.warning)) przez \(minutes(rules.swap.warningAfter)), "
+            + "ponad \(percent(rules.swap.critical));\n"
+            + "• CPU ponad \(percent(rules.cpu.warning)) przez \(minutes(rules.cpu.warningAfter));\n"
+            + "• stan termiczny wysoki lub krytyczny;\n"
+            + "• aplikacja zajmuje ponad \(percent(rules.appMemory.warning)) RAM-u przez "
+            + "\(minutes(rules.appMemory.warningAfter)), ponad \(percent(rules.appMemory.critical)) przez "
+            + "\(minutes(rules.appMemory.criticalAfter));\n"
+            + "• aplikacja zajmuje ponad cały rdzeń przez \(minutes(rules.appCPU.warningAfter));\n"
+            + "• pamięć aplikacji rośnie o ponad \(growth) GB na godzinę.\n"
+            + "Alert gaśnie dopiero, gdy wartość spadnie wyraźnie poniżej progu. Każdy alert powiadamia raz, "
+            + "a ten sam alert w ciągu godziny już nie powiadamia. Wartości w pasku pod alertem zmieniają kolor."
+    }()
 }

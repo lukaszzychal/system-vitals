@@ -8,11 +8,18 @@ import SystemVitalsCore
 final class VitalsModel {
     private static let labelStyleKey = "labelStyle"
     private static let appSortKey = "appSort"
+    private static let notificationsKey = "notificationsEnabled"
 
     var reading: VitalsReading?
     /// Filled only while the panel is open.
     var appList: AppListReading?
     var appQuery = ""
+    /// Alerts in force, worst first; updated by `AlertMonitor` every 15 s.
+    var alerts: [ActiveAlert] = []
+
+    var notificationsEnabled: Bool {
+        didSet { UserDefaults.standard.set(notificationsEnabled, forKey: Self.notificationsKey) }
+    }
 
     var labelStyle: LabelStyle {
         didSet { UserDefaults.standard.set(labelStyle.rawValue, forKey: Self.labelStyleKey) }
@@ -25,6 +32,9 @@ final class VitalsModel {
     init() {
         let defaults = UserDefaults.standard
         labelStyle = defaults.string(forKey: Self.labelStyleKey).flatMap(LabelStyle.init(rawValue:)) ?? .text
+        // bool(forKey:) also understands "NO"/"YES" given on the command line; missing means on.
+        notificationsEnabled =
+            defaults.object(forKey: Self.notificationsKey) == nil ? true : defaults.bool(forKey: Self.notificationsKey)
         appSort = defaults.string(forKey: Self.appSortKey).flatMap(AppListQuery.Sort.init(rawValue:)) ?? .cpu
     }
 
