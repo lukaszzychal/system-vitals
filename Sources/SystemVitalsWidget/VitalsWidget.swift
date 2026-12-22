@@ -63,6 +63,7 @@ struct VitalsWidgetView: View {
             Spacer(minLength: 0)
             MeterRow(title: "CPU", value: snapshot.cpu)
             MeterRow(title: "RAM", value: snapshot.memory, warning: (snapshot.pressure ?? 0) >= 1)
+            PressureRow(pressure: MemoryPressure(level: snapshot.pressure))
             HStack {
                 Text("Temp.").font(.caption).foregroundStyle(.secondary)
                 Spacer()
@@ -121,8 +122,41 @@ private struct MeterRow: View {
                 Spacer()
                 Text(value.map { "\(Int(($0 * 100).rounded()))%" } ?? "—").font(.caption.bold()).monospacedDigit()
             }
-            ProgressView(value: min(max(value ?? 0, 0), 1))
-                .tint(warning || (value ?? 0) >= 0.9 ? .orange : .accentColor)
+            // A plain bar: it draws the same in the widget and in an offline render.
+            GeometryReader { geometry in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(.quaternary)
+                    Capsule()
+                        .fill(warning || (value ?? 0) >= 0.9 ? Color.orange : .accentColor)
+                        .frame(width: geometry.size.width * min(max(value ?? 0, 0), 1))
+                }
+            }
+            .frame(height: 5)
+        }
+    }
+}
+
+/// Memory pressure as a coloured dot and a word, the same colours as in the panel.
+private struct PressureRow: View {
+    let pressure: MemoryPressure
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Text("Ciśnienie").font(.caption).foregroundStyle(.secondary)
+            Spacer()
+            Circle().fill(color).frame(width: 7, height: 7)
+            Text(pressure.displayName).font(.caption.bold()).minimumScaleFactor(0.75)
+        }
+        .lineLimit(1)
+        .accessibilityElement(children: .combine)
+    }
+
+    private var color: Color {
+        switch pressure {
+        case .normal: .green
+        case .warning: .yellow
+        case .critical: .red
+        case .unknown: .gray
         }
     }
 }

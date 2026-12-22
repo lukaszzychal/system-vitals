@@ -77,3 +77,23 @@ struct WidgetSnapshotTests {
         #expect(decoded == snapshot)
     }
 }
+
+@Suite("Memory pressure for display")
+struct MemoryPressureDisplayTests {
+    @Test("the stored level maps back to the same pressure, and anything else is unknown")
+    func levelRoundTrip() {
+        for pressure in [MemoryPressure.normal, .warning, .critical] {
+            #expect(MemoryPressure(level: pressure.level) == pressure)
+        }
+        #expect(MemoryPressure(level: nil) == .unknown)
+        #expect(MemoryPressure(level: 0.5) == .unknown)
+    }
+
+    @Test("every level has the Polish name the panel and the widget show")
+    func names() {
+        #expect(MemoryPressure.normal.displayName == "w normie")
+        #expect(MemoryPressure.warning.displayName == "podwyższone")
+        #expect(MemoryPressure.critical.displayName == "krytyczne")
+        #expect(MemoryPressure.unknown.displayName == "—")
+    }
+}
