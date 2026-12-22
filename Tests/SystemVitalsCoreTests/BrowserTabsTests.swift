@@ -1,0 +1,131 @@
+import Foundation
+import Testing
+
+@testable import SystemVitalsCore
+
+private let mib: UInt64 = 1 << 20
+
+private func tab(
+    _ id: Int, active: Bool = false, discarded: Bool = false, audible: Bool = false, pinned: Bool = false,
+    lastAccessed: Double? = nil, heap: UInt64? = nil, nodes: Int? = nil, busy: Double? = nil
+) -> BrowserTab {
+    BrowserTab(
+        id: id, windowId: 1, title: "Tab \(id)", url: "https://example.com/\(id)", active: active,
+        discarded: discarded, audible: audible, pinned: pinned, lastAccessed: lastAccessed,
+        jsHeapBytes: heap, domNodes: nodes, busyShare: busy)
+}
+
+@Suite("Tab weight")
+struct TabWeightTests {
+    @Test("a big JavaScript heap or a busy main thread makes a tab heavy")
+    func heavy() {
+        #expect(TabWeight.of(tab(1, heap: 250 * mib)) == .heavy)
+        #expect(TabWeight.of(tab(2, heap: 10 * mib, busy: 0.12)) == .heavy)
+        #expect(TabWeight.of(tab(3, nodes: 60_000)) == .heavy)
+    }
+
+    @Test("middle values are medium, small ones light")
+    func mediumAndLight() {
+        #expect(TabWeight.of(tab(1, heap: 80 * mib)) == .medium)
+        #expect(TabWeight.of(tab(2, heap: 10 * mib, busy: 0.03)) == .medium)
+        #expect(TabWeight.of(tab(3, heap: 10 * mib, nodes: 900, busy: 0)) == .light)
+    }
+
+    @Test("a sleeping tab or one without measurements has no weight to show")
+    func unknown() {
+        #expect(TabWeight.of(tab(1, discarded: true, heap: 500 * mib)) == .asleep)
+        #expect(TabWeight.of(tab(2)) == .unknown)
+    }
+
+    @Test("tabs sort heaviest first: weight, then JavaScript heap")
+    func ordering() {
+        let tabs = [tab(1, heap: 60 * mib), tab(2, heap: 300 * mib), tab(3, discarded: true), tab(4, heap: 90 * mib)]
+
+        #expect(TabWeight.heaviestFirst(tabs).map(\.id) == [2, 4, 1, 3])
+    }
+}
+
+@Suite("Putting tabs to sleep")
+struct TabSleepTests {
+    @Test("only background tabs unused for longer than the limit are picked")
+    func idleCandidates() {
+        // Given "now" and tabs last used 2 hours and 5 minutes ago, plus tabs that must stay awake
+        let now = 10_000.0
+        let hoursAgo = (now - 7200) * 1000
+        let tabs = [
+            tab(1, lastAccessed: hoursAgo),
+            tab(2, lastAccessed: (now - 300) * 1000),
+            tab(3, active: true, lastAccessed: hoursAgo),
+            tab(4, discarded: true, lastAccessed: hoursAgo),
+            tab(5, audible: true, lastAccessed: hoursAgo),
+            tab(6, pinned: true, lastAccessed: hoursAgo),
+            tab(7),
+        ]
+
+        // When the limit is 30 minutes
+        let picked = TabSleep.idleCandidates(tabs, now: now, idleAfter: 1800)
+
+        // Then only tab 1 qualifies; a tab with an unknown last use is left alone
+        #expect(picked == [1])
+    }
+}
+
+@Suite("Browser report")
+struct TabReportTests {
+    @Test("the extension's JSON decodes, with missing measurements left empty")
+    func decodesExtensionJSON() throws {
+        let json = """
+            {"tabs":[{"id":7,"windowId":2,"title":"Docs","url":"https://docs.example/a","active":true,
+            "discarded":false,"audible":false,"pinned":false,"lastAccessed":1700000000000,
+            "jsHeapBytes":52428800,"domNodes":4200,"busyShare":0.01},
+            {"id":8,"windowId":2,"title":"Asleep","url":"https://news.example/","active":false,
+            "discarded":true,"audible":false,"pinned":false}]}
+            """
+
+        let message = try JSONDecoder().decode(TabsMessage.self, from: Data(json.utf8))
+
+        #expect(message.tabs.count == 2)
+        #expect(message.tabs[0].host == "docs.example")
+        #expect(message.tabs[0].jsHeapBytes == 50 * mib)
+        #expect(message.tabs[1].jsHeapBytes == nil)
+        #expect(message.tabs[1].lastAccessed == nil)
+    }
+
+    @Test("the summary counts tabs, sleeping ones and heavy ones")
+    func summary() {
+        let report = TabReport(
+            browserBundleID: "com.brave.Browser", time: 0,
+            tabs: [tab(1, heap: 300 * mib), tab(2, discarded: true), tab(3, heap: mib)])
+
+        #expect(report.summary == TabSummary(count: 3, asleep: 1, heavy: 1))
+    }
+}
+
+@Suite("Native messaging frames")
+struct NativeMessageFrameTests {
+    @Test("a message is prefixed with its length as 4 little-endian bytes")
+    func encode() {
+        let frame = NativeMessageFrame.encode(Data("{}".utf8))
+
+        #expect(Array(frame) == [2, 0, 0, 0, 0x7B, 0x7D])
+    }
+
+    @Test("decoding waits for a whole message and keeps the rest for the next one")
+    func decodePartialAndMany() {
+        var buffer = Data([3, 0, 0, 0, 0x61])  // only 1 of 3 bytes so far
+        #expect(NativeMessageFrame.next(from: &buffer) == nil)
+
+        buffer.append(contentsOf: [0x62, 0x63, 1, 0, 0, 0, 0x64])
+        #expect(NativeMessageFrame.next(from: &buffer) == Data("abc".utf8))
+        #expect(NativeMessageFrame.next(from: &buffer) == Data("d".utf8))
+        #expect(buffer.isEmpty)
+    }
+
+    @Test("an absurd length is rejected instead of waiting forever")
+    func rejectsHugeLength() {
+        var buffer = Data([0xFF, 0xFF, 0xFF, 0x7F])
+
+        #expect(NativeMessageFrame.next(from: &buffer) == nil)
+        #expect(buffer.isEmpty)
+    }
+}

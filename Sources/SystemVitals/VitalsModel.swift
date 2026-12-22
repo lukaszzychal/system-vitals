@@ -14,6 +14,8 @@ final class VitalsModel {
     var reading: VitalsReading?
     /// Filled only while the panel is open.
     var appList: AppListReading?
+    /// Tabs from the browser extension, keyed by the browser's bundle id; read while the panel is open.
+    var tabReports: [String: TabReport] = [:]
     var appQuery = ""
     /// Alerts in force, worst first; updated by `AlertMonitor` every 15 s.
     var alerts: [ActiveAlert] = []

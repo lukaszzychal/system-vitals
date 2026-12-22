@@ -107,12 +107,34 @@ struct AppListSection: View {
                 }
             }
             if isExpanded {
-                InstanceList(group: group, cpuReady: cpuReady)
-                    .padding(.leading, 22)
+                VStack(alignment: .leading, spacing: 6) {
+                    browserTabs(group)
+                    InstanceList(group: group, cpuReady: cpuReady)
+                }
+                .padding(.leading, 22)
             }
         }
         .font(.callout)
     }
+
+    /// Tabs from the extension for a browser row, or how to get them.
+    @ViewBuilder
+    private func browserTabs(_ group: AppGroup) -> some View {
+        let bundleID = group.id.hasPrefix("app:") ? String(group.id.dropFirst(4)) : ""
+        if let report = model.tabReports[bundleID] {
+            BrowserTabsView(report: report) { BrowserTabsFiles.requestSleep(browser: bundleID, tabIDs: $0) }
+        } else if Self.chromiumBrowsers.contains(bundleID) {
+            HStack(spacing: 4) {
+                Text("Karty: brak rozszerzenia System Vitals").font(.caption).foregroundStyle(.secondary)
+                InfoButton(text: Glossary.browserTabsMissing)
+            }
+        }
+    }
+
+    private static let chromiumBrowsers: Set<String> = [
+        "com.brave.Browser", "com.google.Chrome", "com.microsoft.edgemac", "org.chromium.Chromium",
+        "com.vivaldi.Vivaldi",
+    ]
 
     private func helpText(_ group: AppGroup) -> String {
         switch group.kind {

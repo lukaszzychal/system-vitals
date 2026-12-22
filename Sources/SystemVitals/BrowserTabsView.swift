@@ -1,0 +1,115 @@
+import SwiftUI
+import SystemVitalsCore
+
+/// Tabs of a browser, from the System Vitals extension, inside its expanded row.
+struct BrowserTabsView: View {
+    static let idleMinutes = 30
+    private static let maxRows = 15
+
+    let report: TabReport
+    let sleep: ([Int]) -> Void
+    @State private var requested: Set<Int> = []
+
+    var body: some View {
+        let now = Date().timeIntervalSince1970
+        let summary = report.summary
+        let idle = TabSleep.idleCandidates(report.tabs, now: now, idleAfter: Double(Self.idleMinutes * 60))
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 4) {
+                Text("Karty: \(summary.count) · uśpione: \(summary.asleep) · ciężkie: \(summary.heavy)")
+                    .font(.caption.weight(.semibold))
+                InfoButton(text: Glossary.browserTabs)
+            }
+            if report.isStale(now: now) {
+                Text(
+                    "Dane z \(Date(timeIntervalSince1970: report.time), format: .dateTime.hour().minute()): przeglądarka jest zamknięta albo rozszerzenie nie działa."
+                )
+                .font(.caption).foregroundStyle(.secondary)
+            }
+            if !idle.isEmpty {
+                Button("Uśpij nieużywane od ponad \(Self.idleMinutes) min (\(idle.count))") {
+                    requested.formUnion(idle)
+                    sleep(idle)
+                }
+                .controlSize(.small)
+            }
+            ForEach(TabWeight.heaviestFirst(report.tabs).prefix(Self.maxRows)) { tab in
+                TabRow(tab: tab, requested: requested.contains(tab.id)) {
+                    requested.insert(tab.id)
+                    sleep([tab.id])
+                }
+            }
+            if report.tabs.count > Self.maxRows {
+                Text("… i \(report.tabs.count - Self.maxRows) lżejszych lub uśpionych").font(.caption).foregroundStyle(
+                    .secondary)
+            }
+        }
+    }
+}
+
+private struct TabRow: View {
+    let tab: BrowserTab
+    let requested: Bool
+    let sleep: () -> Void
+
+    var body: some View {
+        let weight = TabWeight.of(tab)
+        HStack(spacing: 6) {
+            Circle().fill(color(weight)).frame(width: 7, height: 7)
+                .accessibilityLabel(name(weight))
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 3) {
+                    if tab.pinned { Image(systemName: "pin.fill").help("Przypięta") }
+                    if tab.audible { Image(systemName: "speaker.wave.2.fill").help("Gra dźwięk") }
+                    Text(tab.title.isEmpty ? tab.host : tab.title).lineLimit(1).truncationMode(.tail)
+                }
+                Text(details(weight)).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+            }
+            Spacer(minLength: 4)
+            if tab.discarded {
+                Image(systemName: "moon.zzz").foregroundStyle(.secondary).help("Uśpiona")
+            } else if requested {
+                ProgressView().controlSize(.mini).help("Usypianie… stan odświeży się w ciągu 30 s")
+            } else {
+                Button(action: sleep) { Image(systemName: "moon") }
+                    .buttonStyle(.borderless)
+                    .disabled(tab.active || tab.audible)
+                    .help(
+                        tab.active
+                            ? "Aktywnej karty nie da się uśpić" : tab.audible ? "Karta gra dźwięk" : "Uśpij kartę")
+            }
+        }
+        .font(.caption)
+    }
+
+    private func details(_ weight: TabWeight) -> String {
+        var parts = [tab.host]
+        if let heap = tab.jsHeapBytes {
+            parts.append("JS ~\(ByteFormat.memory(heap, decimalSeparator: Locale.current.decimalSeparator ?? ","))")
+        }
+        if let nodes = tab.domNodes {
+            parts.append(nodes >= 1000 ? "\(Int((Double(nodes) / 1000).rounded())) tys. el." : "\(nodes) el.")
+        }
+        if let busy = tab.busyShare, busy >= 0.005 { parts.append("CPU \(Int((busy * 100).rounded()))%") }
+        return parts.joined(separator: " · ")
+    }
+
+    private func color(_ weight: TabWeight) -> Color {
+        switch weight {
+        case .heavy: .red
+        case .medium: .orange
+        case .light: .green
+        case .asleep, .unknown: .gray
+        }
+    }
+
+    private func name(_ weight: TabWeight) -> String {
+        switch weight {
+        case .heavy: "ciężka"
+        case .medium: "średnia"
+        case .light: "lekka"
+        case .asleep: "uśpiona"
+        case .unknown: "bez pomiaru"
+        }
+    }
+}

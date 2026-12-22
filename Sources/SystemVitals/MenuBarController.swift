@@ -50,6 +50,8 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
         notifier.onClick = { [weak self] in self?.showPanel() }
         model.openAlertSettings = { [weak self] in self?.showAlertSettings() }
         // Development and screenshots: open the window straight away.
+        // A development copy must not point the browsers at its own build.
+        if !CommandLine.arguments.contains("--second-instance") { NativeHostInstaller.install() }
         if historyStore != nil { model.openHistory = { [weak self] in self?.showHistory() } }
         alertMonitor.onCheck = { [weak self] reading, groups, alertCount in
             let point = HistoryPoint(reading)
@@ -153,7 +155,10 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
 extension MenuBarController: NSPopoverDelegate {
     func popoverWillShow(_ notification: Notification) {
         processSampler.start(every: 2) { [weak self] list in
-            Task { @MainActor in self?.model.appList = list }
+            Task { @MainActor in
+                self?.model.appList = list
+                self?.model.tabReports = BrowserTabsFiles.loadReports()
+            }
         }
     }
 
@@ -161,6 +166,7 @@ extension MenuBarController: NSPopoverDelegate {
         panelHost.rootView = AnyView(EmptyView())
         processSampler.stop()
         model.appList = nil
+        model.tabReports = [:]
     }
 }
 

@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "System Vitals – karty",
+  "version": "0.1.0",
+  "description": "Pokazuje karty i ich szacunkową wagę w aplikacji System Vitals na Macu i pozwala je usypiać. Dane zostają na tym komputerze.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEArG7aMY4dqPdo1/z+QiqPoWemPf6DJzPFibtuVvw9njDCKnjAQhXL0aG0EQzXDtHMhXrjskCyjtm/cAtZbVlUPnnp8QiTzBDWtcy6Y3k9IGW6NsWpsVkmu+uHJ6yWOYC4ZPjdEtMm1zl/tZ6Mji39uM/r7ZswxMgdbRYGD3mkNw+1Dkz2D81CsgJmVOA16UgcneHgtAP5qYCOZVRlB3qoVKvHC5hMdMhcNjb3KRgKgto9i/M8Dt1hvofJ+WfsB1EJ/dbOtyG0xIyrElu1pPAagzzZguEAP7xdmXgJIxFGyFnh0SuoCIDwto58eGcCSy3/sLMOAjQ5XF+fW+hOKDdnzQIDAQAB",
+  "minimum_chrome_version": "121",
+  "permissions": ["tabs", "alarms", "nativeMessaging", "scripting"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js" },
+  "content_scripts": [
+    { "matches": ["http://*/*", "https://*/*"], "js": ["content.js"], "run_at": "document_idle" }
+  ],
+  "action": { "default_title": "System Vitals – karty", "default_popup": "popup.html" }
+}
