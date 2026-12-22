@@ -32,6 +32,8 @@ final class VitalsModel {
 
     /// Opens the alert settings window; set by the controller, which owns windows.
     @ObservationIgnored var openAlertSettings: (() -> Void)?
+    /// `nil` when the history file could not be opened: the panel then hides the button.
+    @ObservationIgnored var openHistory: (() -> Void)?
 
     func setMuted(_ muted: Bool, group: AppGroup) {
         alertSettings.mutedApps[group.id] = muted ? group.name : nil

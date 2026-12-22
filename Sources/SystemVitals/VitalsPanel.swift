@@ -26,6 +26,13 @@ struct VitalsPanel: View {
                     .foregroundStyle(.secondary)
             }
             Divider()
+            if let openHistory = model.openHistory {
+                Button {
+                    openHistory()
+                } label: {
+                    Label("Historia i wykresy…", systemImage: "chart.xyaxis.line")
+                }
+            }
             Picker("Etykiety w pasku", selection: $model.labelStyle) {
                 Text("Tekst").tag(LabelStyle.text)
                 Text("Ikony").tag(LabelStyle.icons)

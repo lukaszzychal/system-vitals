@@ -13,6 +13,8 @@ final class AlertMonitor {
     private var tracker = AlertTracker()
     private var growth = MemoryGrowth()
     private let coreCount = ProcessInfo.processInfo.activeProcessorCount
+    /// Called after every check with the same readings, e.g. to keep the history.
+    var onCheck: ((VitalsReading, [AppGroup]) -> Void)?
 
     init(model: VitalsModel, notifier: AlertNotifier) {
         self.model = model
@@ -29,6 +31,7 @@ final class AlertMonitor {
         // The first round has no CPU baseline yet: app CPU would read 0, which is harmless but pointless.
         guard list.cpuReady, let reading = model.reading else { return }
         let now = ProcessInfo.processInfo.systemUptime
+        onCheck?(reading, list.groups)
         growth.record(list.groups, now: now)
         let inputs = AlertInputs(
             cpuTotal: reading.cpu?.total, pressure: reading.pressure, swap: reading.swap,

@@ -59,6 +59,16 @@ public struct MemoryUsage: Equatable, Sendable {
 public enum MemoryPressure: Equatable, Sendable {
     case normal, warning, critical, unknown
 
+    /// 0 normal, 1 warning, 2 critical; `nil` when unknown. Used by alerts and history.
+    public var level: Double? {
+        switch self {
+        case .normal: 0
+        case .warning: 1
+        case .critical: 2
+        case .unknown: nil
+        }
+    }
+
     public init(kernelLevel: Int) {
         switch kernelLevel {
         case 1: self = .normal
