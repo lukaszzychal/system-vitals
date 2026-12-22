@@ -10,7 +10,11 @@ let package = Package(
         // Adapters (libproc, IOKit, notifications) and the SwiftUI menu bar app.
         .executableTarget(name: "SystemVitals", dependencies: ["SystemVitalsCore"]),
         // Desktop widget, packed into the app as an extension by scripts/build-app.sh.
-        .executableTarget(name: "SystemVitalsWidget", dependencies: ["SystemVitalsCore"]),
+        // Xcode links app extensions with this entry point; with the plain `main` the process exits at
+        // once and macOS never lists the widget.
+        .executableTarget(
+            name: "SystemVitalsWidget", dependencies: ["SystemVitalsCore"],
+            linkerSettings: [.unsafeFlags(["-Xlinker", "-e", "-Xlinker", "_NSExtensionMain"])]),
         .testTarget(name: "SystemVitalsCoreTests", dependencies: ["SystemVitalsCore"]),
     ]
 )
