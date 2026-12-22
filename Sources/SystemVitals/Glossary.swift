@@ -57,9 +57,9 @@ enum Glossary {
         "Procesy systemowe działające jako administrator (root) można odczytać tylko z uprawnieniami "
         + "administratora. Aplikacja ich nie prosi o nie, więc tych procesów nie liczy."
 
-    /// Built from the rules themselves, so the bubble never shows a threshold the app does not use.
-    static let alerts: String = {
-        let rules = AlertRules.defaults
+    /// Built from the author's current rules, so the bubble never shows a threshold the app does not use.
+    static func alerts(_ settings: AlertSettings) -> String {
+        let rules = settings.rules
         func percent(_ value: Double?) -> String { "\(Int(((value ?? 0) * 100).rounded()))%" }
         func minutes(_ seconds: Double) -> String { "\(Int((seconds / 60).rounded())) min" }
         let growth = Int(((rules.appGrowth.warning ?? 0) / Double(1 << 30)).rounded())
@@ -76,5 +76,9 @@ enum Glossary {
             + "• pamięć aplikacji rośnie o ponad \(growth) GB na godzinę.\n"
             + "Alert gaśnie dopiero, gdy wartość spadnie wyraźnie poniżej progu. Każdy alert powiadamia raz, "
             + "a ten sam alert w ciągu godziny już nie powiadamia. Wartości w pasku pod alertem zmieniają kolor."
-    }()
+            + (settings.disabled.isEmpty ? "" : "\nWyłączone: \(settings.disabled.count) rodzaj(e) alertów.")
+            + (settings.mutedApps.isEmpty
+                ? "" : "\nWyciszone aplikacje: \(settings.mutedApps.values.sorted().joined(separator: ", ")).")
+            + "\nProgi zmienisz w ustawieniach alertów (koło zębate)."
+    }
 }

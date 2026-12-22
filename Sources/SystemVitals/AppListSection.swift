@@ -76,6 +76,10 @@ struct AppListSection: View {
                     if group.processCount > 1 {
                         Text("\(group.processCount) proc.").font(.caption).foregroundStyle(.secondary)
                     }
+                    if model.alertSettings.mutedApps[group.id] != nil {
+                        Image(systemName: "bell.slash").font(.caption).foregroundStyle(.secondary)
+                            .accessibilityLabel("Alerty wyciszone")
+                    }
                     Spacer(minLength: 4)
                     UsageColumns(cpu: cpuReady ? group.cpu : nil, memory: group.memoryBytes)
                 }
@@ -86,6 +90,12 @@ struct AppListSection: View {
             .contextMenu {
                 Button("Zakończ") { pendingQuit = PendingQuit(groupID: group.id, force: false) }
                 Button("Wymuś zakończenie") { pendingQuit = PendingQuit(groupID: group.id, force: true) }
+                Divider()
+                if model.alertSettings.mutedApps[group.id] == nil {
+                    Button("Wycisz alerty tej aplikacji") { model.setMuted(true, group: group) }
+                } else {
+                    Button("Włącz alerty tej aplikacji") { model.setMuted(false, group: group) }
+                }
             }
             if let pending = pendingQuit, pending.groupID == group.id {
                 QuitConfirmation(group: group, force: pending.force) {

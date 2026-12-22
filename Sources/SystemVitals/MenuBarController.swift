@@ -18,6 +18,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
     private let processSampler = ProcessSampler()
     private let notifier = AlertNotifier()
     private lazy var alertMonitor = AlertMonitor(model: model, notifier: notifier)
+    private var settingsWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Self.seedPosition()
@@ -38,6 +39,9 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
             Task { @MainActor in self?.model.reading = reading }
         }
         notifier.onClick = { [weak self] in self?.showPanel() }
+        model.openAlertSettings = { [weak self] in self?.showAlertSettings() }
+        // Development and screenshots: open the window straight away.
+        if CommandLine.arguments.contains("--open-alert-settings") { showAlertSettings() }
         if model.notificationsEnabled { notifier.requestPermission() }
         alertMonitor.start()
     }
@@ -82,6 +86,24 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
         guard let button = item?.button, !popover.isShown else { return }
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()
+    }
+
+    private func showAlertSettings() {
+        popover.performClose(nil)
+        if settingsWindow == nil {
+            let window = NSWindow(contentViewController: NSHostingController(rootView: AlertSettingsView(model: model)))
+            window.title = "Ustawienia alertów"
+            window.styleMask = [.titled, .closable, .resizable]
+            window.isReleasedWhenClosed = false
+            // Tall enough to show every rule; never taller than the screen.
+            let height = min(780, (NSScreen.main?.visibleFrame.height ?? 800) - 80)
+            window.setContentSize(NSSize(width: 460, height: height))
+            window.center()
+            settingsWindow = window
+        }
+        // A menu bar app is never "active" by itself: bring the window to the front explicitly.
+        NSApp.activate()
+        settingsWindow?.makeKeyAndOrderFront(nil)
     }
 
     /// A second launch (or opening the app again from Finder) lands here: show the panel.

@@ -9,7 +9,16 @@ struct AlertsSection: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text("Alerty")
-                InfoButton(text: Glossary.alerts)
+                InfoButton(text: Glossary.alerts(model.alertSettings))
+                Button {
+                    model.openAlertSettings?()
+                } label: {
+                    Image(systemName: "gearshape").font(.caption).foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+                .focusEffectDisabled()
+                .help("Ustawienia alertów")
+                .accessibilityLabel("Ustawienia alertów")
                 Spacer()
                 Toggle("Powiadomienia", isOn: $model.notificationsEnabled)
                     .toggleStyle(.switch)
