@@ -104,10 +104,24 @@ public enum TabWeight: Int, Comparable, Sendable {
         return .light
     }
 
-    public static func heaviestFirst(_ tabs: [BrowserTab]) -> [BrowserTab] {
-        tabs.sorted { lhs, rhs in
-            let (left, right) = (of(lhs), of(rhs))
-            return left != right ? left > right : (lhs.jsHeapBytes ?? 0) > (rhs.jsHeapBytes ?? 0)
+    /// Most demanding first by the same choice as the app list: JavaScript memory or main-thread CPU.
+    /// Tabs without measurements come after measured ones, sleeping tabs last.
+    public static func sorted(_ tabs: [BrowserTab], by sort: AppListQuery.Sort) -> [BrowserTab] {
+        func group(_ tab: BrowserTab) -> Int {
+            switch of(tab) {
+            case .asleep: 2
+            case .unknown: 1
+            default: 0
+            }
+        }
+        return tabs.sorted { lhs, rhs in
+            if group(lhs) != group(rhs) { return group(lhs) < group(rhs) }
+            let (heapL, heapR) = (lhs.jsHeapBytes ?? 0, rhs.jsHeapBytes ?? 0)
+            let (busyL, busyR) = (lhs.busyShare ?? 0, rhs.busyShare ?? 0)
+            switch sort {
+            case .memory: return heapL != heapR ? heapL > heapR : busyL > busyR
+            case .cpu: return busyL != busyR ? busyL > busyR : heapL > heapR
+            }
         }
     }
 }

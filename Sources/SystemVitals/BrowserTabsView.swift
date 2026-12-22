@@ -7,6 +7,8 @@ struct BrowserTabsView: View {
     private static let maxRows = 15
 
     let report: TabReport
+    /// The app list's CPU / memory choice, so tabs follow the same order.
+    let sort: AppListQuery.Sort
     let sleep: ([Int]) -> Void
     @State private var requested: Set<Int> = []
 
@@ -33,15 +35,16 @@ struct BrowserTabsView: View {
                 }
                 .controlSize(.small)
             }
-            ForEach(TabWeight.heaviestFirst(report.tabs).prefix(Self.maxRows)) { tab in
+            ForEach(TabWeight.sorted(report.tabs, by: sort).prefix(Self.maxRows)) { tab in
                 TabRow(tab: tab, requested: requested.contains(tab.id)) {
                     requested.insert(tab.id)
                     sleep([tab.id])
                 }
             }
             if report.tabs.count > Self.maxRows {
-                Text("… i \(report.tabs.count - Self.maxRows) lżejszych lub uśpionych").font(.caption).foregroundStyle(
-                    .secondary)
+                Text("… i \(report.tabs.count - Self.maxRows) mniej wymagających lub uśpionych").font(.caption)
+                    .foregroundStyle(
+                        .secondary)
             }
         }
     }
