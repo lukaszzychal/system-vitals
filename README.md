@@ -4,6 +4,8 @@ Personal macOS menu bar monitor. It shows CPU, RAM and the chip temperature in t
 with details and a list of apps, where every app is the sum of all its processes (browser tabs, helpers,
 XPC services) and every running copy is shown as a separate instance.
 
+<img src="docs/images/demo.webp" alt="Demo: live readings, an alert when the browser takes too much memory, putting its unused tabs to sleep, and the history window" width="720">
+
 <p>
   <img src="docs/images/panel.webp" alt="Menu bar item and panel: an alert for one app, CPU with per-core bars, memory, pressure, swap, temperature and the app list sorted by memory" width="270">
   <img src="docs/images/browser-tabs.webp" alt="The browser's row expanded: tabs with an estimated weight and a button that puts unused tabs to sleep" width="270">
@@ -166,6 +168,7 @@ Remove it from Login Items as well if you added it there.
 swift test                                              # domain tests (Swift Testing)
 xcrun swift format lint --strict -r Sources Tests Package.swift scripts/screenshots
 bash scripts/render-screenshots.sh                      # README images as PNG in build/screenshots, made-up data
+bash scripts/render-screenshots.sh --video              # the demo video as MP4 (needs ffmpeg)
 bash scripts/build-app.sh
 "build/System Vitals.app/Contents/MacOS/SystemVitals" --dump-apps          # grouped app list in the terminal
 "build/System Vitals.app/Contents/MacOS/SystemVitals" --dump-alerts        # alerts the current state would raise

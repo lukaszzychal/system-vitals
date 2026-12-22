@@ -93,6 +93,8 @@ struct HistoryView: View {
                     series: .value("Odcinek", sample.segment))
             }
             .chartXScale(domain: range.domain(now: loadedAt))
+            // "Aligned" keeps the first and last label inside the chart instead of cutting them at the edge.
+            .chartXAxis { AxisMarks(preset: .aligned, values: .automatic(desiredCount: 5)) }
             .chartYScale(domain: 0...(maxY ?? max((samples.map(\.value).max() ?? 0) * 1.1, 1)))
             .chartYAxis { AxisMarks(position: .leading, values: .automatic(desiredCount: 3)) }
             .frame(height: 70)

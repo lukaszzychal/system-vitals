@@ -12,7 +12,7 @@ private final class OffscreenWindow: NSWindow {
 }
 
 @MainActor
-private enum Render {
+enum Render {
     static let scale = 2.0
     static let backdrop = NSColor(srgbRed: 0.17, green: 0.20, blue: 0.25, alpha: 1)
 
@@ -31,6 +31,18 @@ private enum Render {
 
     /// `height` nil: as tall as the content wants. The run loop turns so that `.task` can load data.
     static func content(_ view: some View, width: CGFloat, height: CGFloat? = nil, title: String? = nil) -> NSImage {
+        let window = window(view, width: width, height: height, title: title)
+        RunLoop.main.run(until: Date().addingTimeInterval(1.5))
+        return capture(window)
+    }
+
+    static func capture(_ window: NSWindow) -> NSImage {
+        window.layoutIfNeeded()
+        guard let host = window.contentView else { return NSImage() }
+        return image(of: window.styleMask.contains(.titled) ? host.superview ?? host : host)
+    }
+
+    static func window(_ view: some View, width: CGFloat, height: CGFloat? = nil, title: String? = nil) -> NSWindow {
         let host = NSHostingView(rootView: AnyView(view.environment(\.controlActiveState, .key)))
         let size = NSSize(width: width, height: height ?? host.fittingSize.height)
         let window = OffscreenWindow(
@@ -42,9 +54,7 @@ private enum Render {
         window.title = title ?? ""
         window.contentView = host
         window.setContentSize(size)
-        RunLoop.main.run(until: Date().addingTimeInterval(1.5))
-        window.layoutIfNeeded()
-        return image(of: title == nil ? host : host.superview ?? host)
+        return window
     }
 
     /// Places images on the backdrop with rounded corners and a shadow, and writes a PNG.
@@ -58,23 +68,7 @@ private enum Render {
         NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
         backdrop.setFill()
         NSRect(origin: .zero, size: size).fill()
-        for part in parts {
-            let frame = NSRect(origin: part.origin, size: part.image.size)
-            let shape = NSBezierPath(roundedRect: frame, xRadius: part.radius, yRadius: part.radius)
-            NSGraphicsContext.saveGraphicsState()
-            let shadow = NSShadow()
-            shadow.shadowColor = .black.withAlphaComponent(0.45)
-            shadow.shadowBlurRadius = 18
-            shadow.shadowOffset = NSSize(width: 0, height: -6)
-            shadow.set()
-            NSColor.black.setFill()
-            shape.fill()
-            NSGraphicsContext.restoreGraphicsState()
-            NSGraphicsContext.saveGraphicsState()
-            shape.addClip()
-            part.image.draw(in: frame)
-            NSGraphicsContext.restoreGraphicsState()
-        }
+        for part in parts { draw(part.image, at: part.origin, radius: part.radius) }
         NSGraphicsContext.restoreGraphicsState()
         let url = URL(fileURLWithPath: CommandLine.arguments[1]).appendingPathComponent("\(name).png")
         do {
@@ -83,6 +77,25 @@ private enum Render {
         } catch {
             fatalError("cannot write \(url.path): \(error)")
         }
+    }
+
+    /// One image with rounded corners and a shadow, in the current graphics context.
+    static func draw(_ image: NSImage, at origin: NSPoint, radius: CGFloat) {
+        let frame = NSRect(origin: origin, size: image.size)
+        let shape = NSBezierPath(roundedRect: frame, xRadius: radius, yRadius: radius)
+        NSGraphicsContext.saveGraphicsState()
+        let shadow = NSShadow()
+        shadow.shadowColor = .black.withAlphaComponent(0.45)
+        shadow.shadowBlurRadius = 18
+        shadow.shadowOffset = NSSize(width: 0, height: -6)
+        shadow.set()
+        NSColor.black.setFill()
+        shape.fill()
+        NSGraphicsContext.restoreGraphicsState()
+        NSGraphicsContext.saveGraphicsState()
+        shape.addClip()
+        image.draw(in: frame)
+        NSGraphicsContext.restoreGraphicsState()
     }
 
     static func framed(_ name: String, _ image: NSImage, radius: CGFloat) {
@@ -140,8 +153,13 @@ MainActor.assumeIsolated {
     arguments["alertSettings"] = Data()
     UserDefaults.standard.setVolatileDomain(arguments, forName: UserDefaults.argumentDomain)
 
+    if CommandLine.arguments.contains("--video") {
+        Video.run()
+        exit(0)
+    }
+
     Render.panel("panel", model: Demo.model(alert: true))
-    Demo.expanded = ["app:com.brave.Browser"]
+    DemoState.shared.expanded = ["app:com.brave.Browser"]
     Render.panel("browser-tabs", model: Demo.model(alert: false))
     Render.framed(
         "history", Render.content(HistoryView(store: Demo.historyStore()), width: 620, height: 760, title: "Historia"),

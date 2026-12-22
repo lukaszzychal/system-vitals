@@ -1,9 +1,23 @@
 import AppKit
+import Observation
+
+/// Rows expanded in the app list, outside the view so that the video can "click" them.
+@MainActor
+@Observable
+final class DemoState {
+    static let shared = DemoState()
+    var expanded: Set<String> = []
+}
 
 /// Made-up readings for screenshots. Every app, tab and number here is invented.
 @MainActor
 enum Demo {
-    static var expanded: Set<String> = []
+    // What the video changes as it goes; the still images use these values as they are.
+    static var browserGB = 9.8
+    /// Added to every core's load, for readings that move.
+    static var extraLoad = 0.0
+    /// The idle tabs have been put to sleep.
+    static var idleTabsAsleep = false
 
     private static let gib = Double(1 << 30)
     private static let now = Date().timeIntervalSince1970
@@ -17,32 +31,34 @@ enum Demo {
         var memoryGB: Double
     }
 
-    private static let apps = [
-        App(
-            bundleID: "com.brave.Browser", name: "Brave Browser", path: "/Applications/Brave Browser.app",
-            processes: 64, cpu: 0.052, memoryGB: 9.8),
-        App(
-            bundleID: "com.apple.dt.Xcode", name: "Xcode", path: "/Applications/Xcode.app", processes: 21,
-            cpu: 0.143, memoryGB: 5.4),
-        App(
-            bundleID: "org.blenderfoundation.blender", name: "Blender", path: "/Applications/Blender.app",
-            processes: 1, cpu: 0.031, memoryGB: 2.7),
-        App(
-            bundleID: "com.apple.Photos", name: "Zdjęcia", path: "/System/Applications/Photos.app", processes: 3,
-            cpu: 0.004, memoryGB: 1.2),
-        App(
-            bundleID: "com.apple.mail", name: "Mail", path: "/System/Applications/Mail.app", processes: 5,
-            cpu: 0.002, memoryGB: 0.71),
-        App(
-            bundleID: "com.apple.Music", name: "Muzyka", path: "/System/Applications/Music.app", processes: 2,
-            cpu: 0.008, memoryGB: 0.44),
-        App(
-            bundleID: "com.apple.Notes", name: "Notatki", path: "/System/Applications/Notes.app", processes: 2,
-            cpu: 0, memoryGB: 0.31),
-        App(
-            bundleID: "com.apple.Terminal", name: "Terminal", path: "/System/Applications/Utilities/Terminal.app",
-            processes: 4, cpu: 0.001, memoryGB: 0.18),
-    ]
+    private static var apps: [App] {
+        [
+            App(
+                bundleID: "com.brave.Browser", name: "Brave Browser", path: "/Applications/Brave Browser.app",
+                processes: idleTabsAsleep ? 47 : 64, cpu: 0.052 + extraLoad / 4, memoryGB: browserGB),
+            App(
+                bundleID: "com.apple.dt.Xcode", name: "Xcode", path: "/Applications/Xcode.app", processes: 21,
+                cpu: 0.143, memoryGB: 5.4),
+            App(
+                bundleID: "org.blenderfoundation.blender", name: "Blender", path: "/Applications/Blender.app",
+                processes: 1, cpu: 0.031, memoryGB: 2.7),
+            App(
+                bundleID: "com.apple.Photos", name: "Zdjęcia", path: "/System/Applications/Photos.app", processes: 3,
+                cpu: 0.004, memoryGB: 1.2),
+            App(
+                bundleID: "com.apple.mail", name: "Mail", path: "/System/Applications/Mail.app", processes: 5,
+                cpu: 0.002, memoryGB: 0.71),
+            App(
+                bundleID: "com.apple.Music", name: "Muzyka", path: "/System/Applications/Music.app", processes: 2,
+                cpu: 0.008, memoryGB: 0.44),
+            App(
+                bundleID: "com.apple.Notes", name: "Notatki", path: "/System/Applications/Notes.app", processes: 2,
+                cpu: 0, memoryGB: 0.31),
+            App(
+                bundleID: "com.apple.Terminal", name: "Terminal", path: "/System/Applications/Utilities/Terminal.app",
+                processes: 4, cpu: 0.001, memoryGB: 0.18),
+        ]
+    }
 
     static func icon(_ pid: Int32) -> NSImage? {
         guard apps.indices.contains(Int(pid) - 1) else { return nil }
@@ -74,7 +90,9 @@ enum Demo {
     }
 
     static var reading: VitalsReading {
-        let cores = [0.42, 0.38, 0.31, 0.27, 0.58, 0.49, 0.33, 0.21, 0.12, 0.08, 0.05, 0.03]
+        let cores = [0.42, 0.38, 0.31, 0.27, 0.58, 0.49, 0.33, 0.21, 0.12, 0.08, 0.05, 0.03].map {
+            min(max($0 + extraLoad, 0.02), 1)
+        }
         let page: UInt64 = 16384
         func pages(_ gb: Double) -> UInt64 { UInt64(gb * gib) / page }
         return VitalsReading(
@@ -83,24 +101,33 @@ enum Demo {
                 performance: cores[4...].reduce(0, +) / 8, perCore: cores, efficiencyCoreCount: 4),
             memory: MemoryUsage(
                 MemoryCounters(
-                    pageSize: page, totalBytes: 32 << 30, internalPages: pages(18.9), purgeablePages: pages(0.6),
+                    pageSize: page, totalBytes: 32 << 30, internalPages: pages(18.9 + browserGB - 9.8),
+                    purgeablePages: pages(0.6),
                     wiredPages: pages(3.1), compressorPages: pages(2.2), externalPages: pages(5), freePages: pages(1))),
             pressure: .normal, swap: SwapUsage(totalBytes: 3 << 30, usedBytes: UInt64(1.8 * gib)),
             temperatures: TemperatureSummary([
-                SensorReading(name: "PMU tdie1", celsius: 51), SensorReading(name: "gas gauge battery", celsius: 31),
+                SensorReading(name: "PMU tdie1", celsius: 51 + extraLoad * 40),
+                SensorReading(name: "gas gauge battery", celsius: 31),
             ]),
             thermalState: .nominal)
     }
 
     static func model(alert: Bool) -> VitalsModel {
         let model = VitalsModel()
+        update(model, alert: alert)
+        model.openHistory = {}
+        return model
+    }
+
+    static func update(_ model: VitalsModel, alert: Bool) {
         model.reading = reading
         let groups = groups
         model.appList = AppListReading(
             groups: groups, processCount: groups.reduce(0) { $0 + $1.processCount }, deniedCount: 214, cpuReady: true)
         model.tabReports = ["com.brave.Browser": tabs]
-        model.openHistory = {}
-        if alert {
+        if !alert {
+            model.alerts = []
+        } else {
             var signals = AlertSignals.make(
                 AlertInputs(
                     cpuTotal: 0.27, pressure: .normal, swap: nil, thermalLevel: 0, totalMemoryBytes: 32 << 30,
@@ -108,7 +135,6 @@ enum Demo {
             signals.removeAll { $0.id != "appMemory:app:com.brave.Browser" }
             model.alerts = signals.map { ActiveAlert(signal: $0, level: .warning) }
         }
-        return model
     }
 
     private static var tabs: TabReport {
@@ -116,7 +142,8 @@ enum Demo {
             _ id: Int, _ title: String, _ host: String, mb: Double, nodes: Int, busy: Double = 0, idle: Double = 5,
             audible: Bool = false, pinned: Bool = false, asleep: Bool = false
         ) -> BrowserTab {
-            BrowserTab(
+            let asleep = asleep || (idleTabsAsleep && idle > 30 && !audible && !pinned && id != 1)
+            return BrowserTab(
                 id: id, windowId: 1, title: title, url: "https://\(host)/", active: id == 1, discarded: asleep,
                 audible: audible, pinned: pinned, lastAccessed: (now - idle * 60) * 1000,
                 jsHeapBytes: asleep ? nil : UInt64(mb * 1_048_576), domNodes: asleep ? nil : nodes, busyShare: busy)
