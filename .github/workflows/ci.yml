@@ -26,7 +26,7 @@ jobs:
       - name: Show toolchain
         run: swift --version
       - name: Lint
-        run: xcrun swift format lint --strict -r Sources Tests Package.swift
+        run: xcrun swift format lint --strict -r Sources Tests Package.swift scripts/screenshots
       - name: Test
         run: swift test
       - name: Build the app bundle
