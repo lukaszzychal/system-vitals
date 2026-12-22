@@ -9,6 +9,7 @@ final class VitalsModel {
     private static let labelStyleKey = "labelStyle"
     private static let appSortKey = "appSort"
     private static let notificationsKey = "notificationsEnabled"
+    nonisolated static let alertSettingsKey = "alertSettings"
 
     var reading: VitalsReading?
     /// Filled only while the panel is open.
@@ -16,6 +17,25 @@ final class VitalsModel {
     var appQuery = ""
     /// Alerts in force, worst first; updated by `AlertMonitor` every 15 s.
     var alerts: [ActiveAlert] = []
+
+    /// Thresholds, switched-off kinds and muted apps, saved as JSON.
+    var alertSettings: AlertSettings {
+        didSet {
+            UserDefaults.standard.set(try? JSONEncoder().encode(alertSettings), forKey: Self.alertSettingsKey)
+            // Drop alerts that no longer apply now instead of waiting for the next 15-second check.
+            alerts.removeAll { alert in
+                alertSettings.disabled.contains(alert.signal.metric)
+                    || alertSettings.mutedApps.keys.contains { alert.id.hasSuffix(":\($0)") }
+            }
+        }
+    }
+
+    /// Opens the alert settings window; set by the controller, which owns windows.
+    @ObservationIgnored var openAlertSettings: (() -> Void)?
+
+    func setMuted(_ muted: Bool, group: AppGroup) {
+        alertSettings.mutedApps[group.id] = muted ? group.name : nil
+    }
 
     var notificationsEnabled: Bool {
         didSet { UserDefaults.standard.set(notificationsEnabled, forKey: Self.notificationsKey) }
@@ -32,6 +52,7 @@ final class VitalsModel {
     init() {
         let defaults = UserDefaults.standard
         labelStyle = defaults.string(forKey: Self.labelStyleKey).flatMap(LabelStyle.init(rawValue:)) ?? .text
+        alertSettings = AlertSettings.load(from: defaults.data(forKey: Self.alertSettingsKey))
         // bool(forKey:) also understands "NO"/"YES" given on the command line; missing means on.
         notificationsEnabled =
             defaults.object(forKey: Self.notificationsKey) == nil ? true : defaults.bool(forKey: Self.notificationsKey)

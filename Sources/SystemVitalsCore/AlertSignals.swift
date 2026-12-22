@@ -58,8 +58,11 @@ public struct AlertInputs: Sendable {
 public enum AlertSignals {
     private static let separator = ","
 
-    public static func make(_ inputs: AlertInputs, rules: AlertRules = .defaults) -> [AlertSignal] {
-        system(inputs, rules: rules) + inputs.apps.flatMap { app(inputs, $0, rules: rules) }
+    /// Muted apps and switched-off kinds of alert are left out here, so they never reach the tracker.
+    public static func make(_ inputs: AlertInputs, settings: AlertSettings = .defaults) -> [AlertSignal] {
+        let apps = inputs.apps.filter { settings.mutedApps[$0.id] == nil }
+        let signals = system(inputs, rules: settings.rules) + apps.flatMap { app(inputs, $0, rules: settings.rules) }
+        return signals.filter { !settings.disabled.contains($0.metric) }
     }
 
     private static func system(_ inputs: AlertInputs, rules: AlertRules) -> [AlertSignal] {

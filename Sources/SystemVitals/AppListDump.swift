@@ -45,7 +45,8 @@ enum AppListDump {
             thermalLevel: ProcessInfo.processInfo.thermalState.rawValue,
             totalMemoryBytes: MemoryReader.usage()?.totalBytes ?? 0,
             coreCount: ProcessInfo.processInfo.activeProcessorCount, apps: list.groups, memoryGrowthPerHour: [:])
-        let signals = AlertSignals.make(inputs).map { signal in
+        let settings = AlertSettings.load(from: UserDefaults.standard.data(forKey: VitalsModel.alertSettingsKey))
+        let signals = AlertSignals.make(inputs, settings: settings).map { signal in
             var signal = signal
             signal.rule.warningAfter = 0
             signal.rule.criticalAfter = 0

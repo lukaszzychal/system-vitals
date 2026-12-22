@@ -35,7 +35,7 @@ final class AlertMonitor {
             thermalLevel: reading.thermalState.rawValue, totalMemoryBytes: reading.memory?.totalBytes ?? 0,
             coreCount: coreCount, apps: list.groups, memoryGrowthPerHour: growth.perHour())
 
-        let changes = tracker.update(AlertSignals.make(inputs), now: now)
+        let changes = tracker.update(AlertSignals.make(inputs, settings: model.alertSettings), now: now)
         model.alerts = tracker.active
         guard model.notificationsEnabled else { return }
         notifier.requestPermission()  // switched on later in the panel

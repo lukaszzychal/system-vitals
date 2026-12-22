@@ -1,0 +1,99 @@
+import Foundation
+import Testing
+
+@testable import SystemVitalsCore
+
+private let gib: UInt64 = 1 << 30
+
+private func inputs(apps: [AppGroup]) -> AlertInputs {
+    AlertInputs(
+        cpuTotal: 0.95, pressure: .warning, swap: SwapUsage(totalBytes: 10 * gib, usedBytes: 9 * gib),
+        thermalLevel: 0, totalMemoryBytes: 64 * gib, coreCount: 12, apps: apps, memoryGrowthPerHour: [:])
+}
+
+private func app(_ id: String, memory: UInt64) -> AppGroup {
+    AppGroup(id: id, name: id, kind: .app, instances: [AppInstance(pid: 1, processes: [], cpu: 0, memoryBytes: memory)])
+}
+
+@Suite("Alert settings")
+struct AlertSettingsTests {
+    @Test("a muted app gives no signals; other apps and the system still do")
+    func mutedApp() {
+        // Given Brave muted
+        var settings = AlertSettings.defaults
+        settings.mutedApps = ["app:brave": "Brave Browser"]
+
+        // When
+        let signals = AlertSignals.make(
+            inputs(apps: [app("app:brave", memory: 80 * gib), app("app:mail", memory: gib)]), settings: settings)
+
+        // Then
+        #expect(!signals.contains { $0.id.hasSuffix("app:brave") })
+        #expect(signals.contains { $0.id == "appMemory:app:mail" })
+        #expect(signals.contains { $0.metric == .swap })
+    }
+
+    @Test("a switched-off kind of alert gives no signals at all")
+    func disabledMetric() {
+        var settings = AlertSettings.defaults
+        settings.disabled = [.swap, .appCPU]
+
+        let metrics = Set(AlertSignals.make(inputs(apps: [app("a", memory: gib)]), settings: settings).map(\.metric))
+
+        #expect(!metrics.contains(.swap))
+        #expect(!metrics.contains(.appCPU))
+        #expect(metrics.contains(.appMemory))
+    }
+
+    @Test("the author's own thresholds are the ones the signals carry")
+    func customRule() throws {
+        var settings = AlertSettings.defaults
+        settings.rules.appMemory.warning = 0.1
+
+        let memory = try #require(
+            AlertSignals.make(inputs(apps: [app("a", memory: gib)]), settings: settings).first {
+                $0.metric == .appMemory
+            })
+
+        #expect(memory.rule.warning == 0.1)
+    }
+
+    @Test("settings survive a save and load")
+    func roundTrip() throws {
+        var settings = AlertSettings.defaults
+        settings.rules.swap.critical = 0.95
+        settings.disabled = [.thermal]
+        settings.mutedApps = ["name:node": "node"]
+
+        let loaded = AlertSettings.load(from: try JSONEncoder().encode(settings))
+
+        #expect(loaded == settings)
+    }
+
+    @Test("missing, older or broken saved settings fall back to the defaults field by field")
+    func tolerantLoad() {
+        let partial = Data(#"{"disabled":["swap"],"rules":{"cpu":{"warning":0.8}}}"#.utf8)
+
+        let loaded = AlertSettings.load(from: partial)
+
+        #expect(loaded.disabled == [.swap])
+        #expect(loaded.rules.cpu.warning == 0.8)
+        #expect(loaded.rules.cpu.warningAfter == AlertRules.defaults.cpu.warningAfter)
+        #expect(loaded.rules.swap == AlertRules.defaults.swap)
+        #expect(AlertSettings.load(from: Data("garbage".utf8)) == .defaults)
+        #expect(AlertSettings.load(from: nil) == .defaults)
+    }
+
+    @Test("a critical threshold below the warning one is lifted to it, durations are never negative")
+    func sanitized() {
+        var settings = AlertSettings.defaults
+        settings.rules.appMemory.warning = 0.6
+        settings.rules.appMemory.critical = 0.5
+        settings.rules.cpu.warningAfter = -5
+
+        let clean = settings.sanitized()
+
+        #expect(clean.rules.appMemory.critical == 0.6)
+        #expect(clean.rules.cpu.warningAfter == 0)
+    }
+}

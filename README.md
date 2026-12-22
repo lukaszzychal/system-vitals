@@ -9,7 +9,9 @@ pressure, swap), temperatures (chip, battery, thermal state), app list with sear
 quit and force quit, info bubbles with definitions, text or icon labels in the menu bar, threshold alerts
 (memory pressure, swap, CPU, heat, and per app: memory, CPU, memory growth) with a duration, hysteresis and
 macOS notifications; values under an alert turn orange or red in the menu bar.
-**Planned:** editable thresholds, history and charts, a desktop widget.
+Thresholds, durations and each kind of alert can be changed in the alert settings window (gear icon in the
+panel); a single app can be muted from its right-click menu.
+**Planned:** history and charts, a desktop widget.
 
 Plan and decisions (in Polish): `docs/PROPOSAL.md`, `docs/COMPARISON.md`, `docs/adr/`.
 
@@ -106,6 +108,7 @@ xcrun swift format lint --strict -r Sources Tests Package.swift
 bash scripts/build-app.sh
 "build/System Vitals.app/Contents/MacOS/SystemVitals" --dump-apps          # grouped app list in the terminal
 "build/System Vitals.app/Contents/MacOS/SystemVitals" --dump-alerts        # alerts the current state would raise
+"build/System Vitals.app/Contents/MacOS/SystemVitals" --second-instance --open-alert-settings  # opens the settings window
 "build/System Vitals.app/Contents/MacOS/SystemVitals" --second-instance -notificationsEnabled NO &  # next to the installed copy, silent
 ```
 

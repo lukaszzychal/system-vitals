@@ -6,7 +6,7 @@ public enum AlertLevel: Int, Comparable, Sendable {
 }
 
 /// When a value turns into a warning or a critical alert.
-public struct ThresholdRule: Equatable, Sendable {
+public struct ThresholdRule: Equatable, Sendable, Encodable {
     /// Value at or above which a warning starts; `nil` for no warning level.
     public var warning: Double?
     /// Value at or above which a critical alert starts; `nil` for no critical level.
