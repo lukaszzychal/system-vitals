@@ -58,6 +58,12 @@ enum Glossary {
         + "administratora. Aplikacja ich nie prosi o nie, więc tych procesów nie liczy."
 
     /// Built from the author's current rules, so the bubble never shows a threshold the app does not use.
+    static let history =
+        "Historia jest zapisywana tylko na tym Macu (plik history.sqlite w Application Support) i trzyma 7 dni. "
+        + "Odczyty systemu co 15 sekund, a co minutę aplikacje, które najwięcej zużywały CPU i pamięci. "
+        + "Średnie w tabeli liczą każdą zapisaną minutę, więc aplikacja zajęta przez chwilę nie wygląda jak zajęta "
+        + "cały czas. Przerwy na wykresie to czas, gdy Mac spał albo aplikacja nie działała."
+
     static func alerts(_ settings: AlertSettings) -> String {
         let rules = settings.rules
         func percent(_ value: Double?) -> String { "\(Int(((value ?? 0) * 100).rounded()))%" }

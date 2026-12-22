@@ -11,7 +11,10 @@ quit and force quit, info bubbles with definitions, text or icon labels in the m
 macOS notifications; values under an alert turn orange or red in the menu bar.
 Thresholds, durations and each kind of alert can be changed in the alert settings window (gear icon in the
 panel); a single app can be muted from its right-click menu.
-**Planned:** history and charts, a desktop widget.
+History: the last 7 days of CPU, memory, swap and temperature (every 15 s) and the heaviest apps (every
+minute) are kept in a local SQLite file; the "Historia" window shows charts for 1 hour, 24 hours or 7 days
+and the apps that used the most. Nothing leaves the Mac.
+**Planned:** a desktop widget.
 
 Plan and decisions (in Polish): `docs/PROPOSAL.md`, `docs/COMPARISON.md`, `docs/adr/`.
 
@@ -84,7 +87,7 @@ Settings (label style, sort order) are kept.
 ```sh
 pkill -x SystemVitals
 rm -rf ~/Applications/"System Vitals.app"
-rm -rf ~/Library/"Application Support"/SystemVitals      # single-instance lock file
+rm -rf ~/Library/"Application Support"/SystemVitals      # lock file and history (history.sqlite)
 defaults delete dev.lukaszzychal.system-vitals           # settings
 ```
 
@@ -109,6 +112,7 @@ bash scripts/build-app.sh
 "build/System Vitals.app/Contents/MacOS/SystemVitals" --dump-apps          # grouped app list in the terminal
 "build/System Vitals.app/Contents/MacOS/SystemVitals" --dump-alerts        # alerts the current state would raise
 "build/System Vitals.app/Contents/MacOS/SystemVitals" --second-instance --open-alert-settings  # opens the settings window
+"build/System Vitals.app/Contents/MacOS/SystemVitals" --second-instance --open-history  # history window; a second instance uses history-dev.sqlite
 "build/System Vitals.app/Contents/MacOS/SystemVitals" --second-instance -notificationsEnabled NO &  # next to the installed copy, silent
 ```
 

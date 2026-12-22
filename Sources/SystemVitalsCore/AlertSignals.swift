@@ -67,7 +67,7 @@ public enum AlertSignals {
 
     private static func system(_ inputs: AlertInputs, rules: AlertRules) -> [AlertSignal] {
         var signals: [AlertSignal] = []
-        if let pressure = pressureValue(inputs.pressure) {
+        if let pressure = inputs.pressure.level {
             signals.append(
                 AlertSignal(
                     id: "memoryPressure", metric: .memoryPressure, value: pressure, rule: rules.memoryPressure,
@@ -131,15 +131,6 @@ public enum AlertSignals {
                     detail: "Pamięć aplikacji stale rośnie, to częsty objaw wycieku. Pomaga ponowne uruchomienie."))
         }
         return signals
-    }
-
-    private static func pressureValue(_ pressure: MemoryPressure) -> Double? {
-        switch pressure {
-        case .normal: 0
-        case .warning: 1
-        case .critical: 2
-        case .unknown: nil
-        }
     }
 
     private static func percent(_ share: Double) -> String { "\(Int((share * 100).rounded()))%" }
