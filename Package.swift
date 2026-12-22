@@ -9,6 +9,8 @@ let package = Package(
         .target(name: "SystemVitalsCore"),
         // Adapters (libproc, IOKit, notifications) and the SwiftUI menu bar app.
         .executableTarget(name: "SystemVitals", dependencies: ["SystemVitalsCore"]),
+        // Desktop widget, packed into the app as an extension by scripts/build-app.sh.
+        .executableTarget(name: "SystemVitalsWidget", dependencies: ["SystemVitalsCore"]),
         .testTarget(name: "SystemVitalsCoreTests", dependencies: ["SystemVitalsCore"]),
     ]
 )

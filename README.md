@@ -13,8 +13,9 @@ Thresholds, durations and each kind of alert can be changed in the alert setting
 panel); a single app can be muted from its right-click menu.
 History: the last 7 days of CPU, memory, swap and temperature (every 15 s) and the heaviest apps (every
 minute) are kept in a local SQLite file; the "Historia" window shows charts for 1 hour, 24 hours or 7 days
-and the apps that used the most. Nothing leaves the Mac.
-**Planned:** a desktop widget.
+and the apps that used the most (refreshed every 15 s while open). Nothing leaves the Mac.
+Desktop widget (small and medium): CPU, memory, temperature, the last hour and the three heaviest apps.
+**Planned:** a browser extension for per-tab usage (maybe).
 
 Plan and decisions (in Polish): `docs/PROPOSAL.md`, `docs/COMPARISON.md`, `docs/adr/`.
 
@@ -82,6 +83,18 @@ bash scripts/build-app.sh --install    # stops the running copy, installs and st
 
 Settings (label style, sort order) are kept.
 
+## Desktop widget
+
+After installing, right-click the desktop → **Edit Widgets…**, search for **System Vitals** and drag the
+small or medium widget onto the desktop (or into Notification Center).
+
+- The app writes `widget.json` next to the history every 15 seconds; the widget only reads that file. It
+  runs in the macOS sandbox with read access to that one folder (`scripts/widget.entitlements`).
+- macOS decides how often a widget redraws (usually every few minutes), so the menu bar stays the live
+  view. When the app is not running, the widget shows the time of the last data.
+- If the widget is missing from the gallery, start the app once from `~/Applications` and reopen
+  **Edit Widgets…**.
+
 ## Uninstall
 
 ```sh
@@ -113,6 +126,7 @@ bash scripts/build-app.sh
 "build/System Vitals.app/Contents/MacOS/SystemVitals" --dump-alerts        # alerts the current state would raise
 "build/System Vitals.app/Contents/MacOS/SystemVitals" --second-instance --open-alert-settings  # opens the settings window
 "build/System Vitals.app/Contents/MacOS/SystemVitals" --second-instance --open-history  # history window; a second instance uses history-dev.sqlite
+"build/System Vitals.app/Contents/MacOS/SystemVitals" --second-instance --publish-widget  # a second instance writes widget.json only with this flag
 "build/System Vitals.app/Contents/MacOS/SystemVitals" --second-instance -notificationsEnabled NO &  # next to the installed copy, silent
 ```
 

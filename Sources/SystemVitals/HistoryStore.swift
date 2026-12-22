@@ -172,16 +172,21 @@ final class HistoryRecorder {
         store.prune()
     }
 
-    func record(_ reading: VitalsReading, apps groups: [AppGroup]) {
-        let now = Date().timeIntervalSince1970
-        let swap = reading.swap.flatMap { $0.totalBytes > 0 ? Double($0.usedBytes) / Double($0.totalBytes) : nil }
-        let point = HistoryPoint(
-            time: now, cpu: reading.cpu?.total, memory: reading.memory?.usage, swap: swap,
-            temperature: reading.temperatures?.headline, pressure: reading.pressure.level)
-        let apps = checks % appsEvery == 0 ? HistoryRecording.appSamples(groups, at: now) : []
+    func record(_ point: HistoryPoint, apps groups: [AppGroup]) {
+        let apps = checks % appsEvery == 0 ? HistoryRecording.appSamples(groups, at: point.time) : []
         store.record(point, apps: apps)
         checks += 1
         // Once an hour (240 checks of 15 s) drop what is older than a week.
         if checks % 240 == 0 { store.prune() }
+    }
+}
+
+extension HistoryPoint {
+    /// The reading as one history point, stamped now.
+    init(_ reading: VitalsReading, time: Double = Date().timeIntervalSince1970) {
+        let swap = reading.swap.flatMap { $0.totalBytes > 0 ? Double($0.usedBytes) / Double($0.totalBytes) : nil }
+        self.init(
+            time: time, cpu: reading.cpu?.total, memory: reading.memory?.usage, swap: swap,
+            temperature: reading.temperatures?.headline, pressure: reading.pressure.level)
     }
 }
