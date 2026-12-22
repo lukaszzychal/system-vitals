@@ -4,17 +4,19 @@ public struct HistoryPoint: Equatable, Sendable {
     public var cpu: Double?
     /// Share of physical memory in use.
     public var memory: Double?
-    /// Share of the swap files in use.
-    public var swap: Double?
+    /// Swap in use, in bytes. Not a share: macOS resizes the swap files, so a percentage says little.
+    public var swapBytes: Double?
     public var temperature: Double?
     /// 0 normal, 1 warning, 2 critical.
     public var pressure: Double?
 
-    public init(time: Double, cpu: Double?, memory: Double?, swap: Double?, temperature: Double?, pressure: Double?) {
+    public init(
+        time: Double, cpu: Double?, memory: Double?, swapBytes: Double?, temperature: Double?, pressure: Double?
+    ) {
         self.time = time
         self.cpu = cpu
         self.memory = memory
-        self.swap = swap
+        self.swapBytes = swapBytes
         self.temperature = temperature
         self.pressure = pressure
     }
@@ -66,7 +68,7 @@ public enum HistorySeries {
             }
             return HistoryPoint(
                 time: from + (Double(index) + 0.5) * width, cpu: mean(\.cpu), memory: mean(\.memory),
-                swap: mean(\.swap), temperature: mean(\.temperature), pressure: mean(\.pressure))
+                swapBytes: mean(\.swapBytes), temperature: mean(\.temperature), pressure: mean(\.pressure))
         }
     }
 }

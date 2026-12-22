@@ -56,21 +56,26 @@ struct HistoryView: View {
         } else {
             chart("CPU", unit: "%", values: points.map { ($0.time, $0.cpu.map { $0 * 100 }) }, maxY: 100)
             chart("Pamięć RAM", unit: "%", values: points.map { ($0.time, $0.memory.map { $0 * 100 }) }, maxY: 100)
-            chart("Swap", unit: "%", values: points.map { ($0.time, $0.swap.map { $0 * 100 }) }, maxY: 100)
+            chart(
+                "Swap", unit: "GB", values: points.map { ($0.time, $0.swapBytes.map { $0 / Double(1 << 30) }) },
+                maxY: nil, decimals: 1)
             chart("Temperatura układu", unit: "°C", values: points.map { ($0.time, $0.temperature) }, maxY: nil)
         }
         Divider()
         topConsumers
     }
 
-    private func chart(_ title: String, unit: String, values: [(Double, Double?)], maxY: Double?) -> some View {
+    private func chart(_ title: String, unit: String, values: [(Double, Double?)], maxY: Double?, decimals: Int = 0)
+        -> some View
+    {
         let readable = values.compactMap { time, value in value.map { (time, $0) } }
         // Two empty buckets in a row mean the Mac slept or the app was not running.
         let segments = HistorySeries.segments(readable.map(\.0), maxGap: range.seconds / 240 * 2.5)
         let samples = zip(readable, segments).map {
             ChartSample(time: Date(timeIntervalSince1970: $0.0), value: $0.1, segment: $1)
         }
-        let latest = samples.last.map { "\(Int($0.value.rounded())) \(unit)" } ?? "—"
+        let latest =
+            samples.last.map { "\($0.value.formatted(.number.precision(.fractionLength(decimals)))) \(unit)" } ?? "—"
         return VStack(alignment: .leading, spacing: 4) {
             HStack {
                 Text(title).font(.subheadline.weight(.semibold))
