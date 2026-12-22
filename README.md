@@ -4,6 +4,19 @@ Personal macOS menu bar monitor. It shows CPU, RAM and the chip temperature in t
 with details and a list of apps, where every app is the sum of all its processes (browser tabs, helpers,
 XPC services) and every running copy is shown as a separate instance.
 
+<p>
+  <img src="docs/images/panel.webp" alt="Menu bar item and panel: an alert for one app, CPU with per-core bars, memory, pressure, swap, temperature and the app list sorted by memory" width="270">
+  <img src="docs/images/browser-tabs.webp" alt="The browser's row expanded: tabs with an estimated weight and a button that puts unused tabs to sleep" width="270">
+</p>
+<p>
+  <img src="docs/images/history.webp" alt="History window: one hour of CPU, memory, swap in GB and temperature, and the apps that used the most" width="400">
+  <img src="docs/images/alert-settings.webp" alt="Alert settings: a threshold and a duration for every kind of alert" width="308">
+</p>
+<img src="docs/images/widget.webp" alt="Small and medium desktop widgets" width="480">
+
+The interface is in Polish. The images come from the app's real views with made-up data
+(`scripts/render-screenshots.sh`).
+
 **Works today:** CPU (all cores, E/P clusters, per-core bars), memory (used, available, compressed,
 pressure, swap), temperatures (chip, battery, thermal state), app list with search, sorting, process roles,
 quit and force quit, info bubbles with definitions, text or icon labels in the menu bar, threshold alerts
@@ -151,7 +164,8 @@ Remove it from Login Items as well if you added it there.
 
 ```sh
 swift test                                              # domain tests (Swift Testing)
-xcrun swift format lint --strict -r Sources Tests Package.swift
+xcrun swift format lint --strict -r Sources Tests Package.swift scripts/screenshots
+bash scripts/render-screenshots.sh                      # README images as PNG in build/screenshots, made-up data
 bash scripts/build-app.sh
 "build/System Vitals.app/Contents/MacOS/SystemVitals" --dump-apps          # grouped app list in the terminal
 "build/System Vitals.app/Contents/MacOS/SystemVitals" --dump-alerts        # alerts the current state would raise
