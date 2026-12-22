@@ -122,7 +122,9 @@ struct AppListSection: View {
     private func browserTabs(_ group: AppGroup) -> some View {
         let bundleID = group.id.hasPrefix("app:") ? String(group.id.dropFirst(4)) : ""
         if let report = model.tabReports[bundleID] {
-            BrowserTabsView(report: report) { BrowserTabsFiles.requestSleep(browser: bundleID, tabIDs: $0) }
+            BrowserTabsView(report: report, sort: model.appSort) {
+                BrowserTabsFiles.requestSleep(browser: bundleID, tabIDs: $0)
+            }
         } else if Self.chromiumBrowsers.contains(bundleID) {
             HStack(spacing: 4) {
                 Text("Karty: brak rozszerzenia System Vitals").font(.caption).foregroundStyle(.secondary)

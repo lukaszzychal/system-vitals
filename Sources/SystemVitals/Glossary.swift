@@ -64,7 +64,8 @@ enum Glossary {
         + "w której strona blokowała procesor. Przeglądarka nie daje rozszerzeniom prawdziwej pamięci karty; "
         + "dokładne liczby pokazuje jej Menedżer zadań (Shift+Esc). Czerwona: JS od 200 MB, zajęta od 10% albo "
         + "od 50 tys. elementów; pomarańczowa: od 50 MB, 2% albo 10 tys. Uśpiona karta zwalnia pamięć, zostaje "
-        + "na pasku i wczytuje się po kliknięciu. Aktywna, przypięta i grająca karta nie jest usypiana hurtem."
+        + "na pasku i wczytuje się po kliknięciu. Aktywna, przypięta i grająca karta nie jest usypiana hurtem. "
+        + "Kolejność idzie za przełącznikiem CPU / Pamięć nad listą aplikacji."
 
     static let browserTabsMissing =
         "Zainstaluj rozszerzenie System Vitals, żeby zobaczyć tu karty z szacunkową wagą i usypiać je "

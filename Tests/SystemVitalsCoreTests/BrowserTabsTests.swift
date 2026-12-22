@@ -37,11 +37,25 @@ struct TabWeightTests {
         #expect(TabWeight.of(tab(2)) == .unknown)
     }
 
-    @Test("tabs sort heaviest first: weight, then JavaScript heap")
-    func ordering() {
-        let tabs = [tab(1, heap: 60 * mib), tab(2, heap: 300 * mib), tab(3, discarded: true), tab(4, heap: 90 * mib)]
+    @Test("by memory: the biggest JavaScript heap first, whatever its colour; unmeasured and sleeping tabs last")
+    func byMemory() {
+        // A busy 20 MB tab is "heavy" by colour, yet a 199 MB tab uses more memory
+        let tabs = [
+            tab(1, heap: 20 * mib, busy: 0.2), tab(2, heap: 199 * mib), tab(3, discarded: true),
+            tab(4), tab(5, heap: 261 * mib),
+        ]
 
-        #expect(TabWeight.heaviestFirst(tabs).map(\.id) == [2, 4, 1, 3])
+        #expect(TabWeight.sorted(tabs, by: .memory).map(\.id) == [5, 2, 1, 4, 3])
+    }
+
+    @Test("by CPU: the busiest main thread first, ties by memory")
+    func byCPU() {
+        let tabs = [
+            tab(1, heap: 300 * mib, busy: 0), tab(2, heap: 10 * mib, busy: 0.3), tab(3, heap: 50 * mib, busy: 0),
+            tab(4, discarded: true),
+        ]
+
+        #expect(TabWeight.sorted(tabs, by: .cpu).map(\.id) == [2, 1, 3, 4])
     }
 }
 
