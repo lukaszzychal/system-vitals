@@ -120,7 +120,7 @@ private struct MemorySection: View {
             }
             HStack(spacing: 6) {
                 Circle().fill(pressureColor).frame(width: 8, height: 8)
-                Text("Ciśnienie pamięci: \(pressureName)")
+                Text("Ciśnienie pamięci: \(pressure.displayName)")
                 InfoButton(text: Glossary.pressure)
             }
             .font(.caption)
@@ -130,15 +130,6 @@ private struct MemorySection: View {
                     InfoButton(text: Glossary.swap)
                 }
             }
-        }
-    }
-
-    private var pressureName: String {
-        switch pressure {
-        case .normal: "w normie"
-        case .warning: "podwyższone"
-        case .critical: "krytyczne"
-        case .unknown: "—"
         }
     }
 

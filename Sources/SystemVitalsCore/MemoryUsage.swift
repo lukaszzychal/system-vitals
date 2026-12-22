@@ -59,6 +59,26 @@ public struct MemoryUsage: Equatable, Sendable {
 public enum MemoryPressure: Equatable, Sendable {
     case normal, warning, critical, unknown
 
+    /// The level as stored in the history and the widget snapshot, back as a pressure.
+    public init(level: Double?) {
+        switch level {
+        case 0: self = .normal
+        case 1: self = .warning
+        case 2: self = .critical
+        default: self = .unknown
+        }
+    }
+
+    /// The name shown in the panel and the widget.
+    public var displayName: String {
+        switch self {
+        case .normal: "w normie"
+        case .warning: "podwyższone"
+        case .critical: "krytyczne"
+        case .unknown: "—"
+        }
+    }
+
     /// 0 normal, 1 warning, 2 critical; `nil` when unknown. Used by alerts and history.
     public var level: Double? {
         switch self {
