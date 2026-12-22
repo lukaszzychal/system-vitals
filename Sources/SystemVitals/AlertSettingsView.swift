@@ -61,6 +61,29 @@ struct AlertSettingsView: View {
             }
 
             Section {
+                Toggle(isOn: $model.alertSettings.tabAutoSleep.enabled) {
+                    Text("Usypiaj nieużywane karty przy alercie pamięci przeglądarki")
+                    Text(
+                        "Gdy przeglądarka przekroczy próg pamięci aplikacji, System Vitals usypia jej karty "
+                            + "nieużywane dłużej niż podany czas. Karta zostaje na pasku i wczytuje się po kliknięciu. "
+                            + "Aktywna, przypięta i grająca karta zostaje. Wymaga rozszerzenia System Vitals.")
+                }
+                Stepper(
+                    value: $model.alertSettings.tabAutoSleep.idleMinutes,
+                    in: TabAutoSleepSettings.minimumIdleMinutes...240, step: 5
+                ) {
+                    HStack {
+                        Text("Nieużywane dłużej niż")
+                        Spacer()
+                        Text("\(Int(model.alertSettings.tabAutoSleep.idleMinutes)) min").monospacedDigit()
+                    }
+                }
+                .disabled(!model.alertSettings.tabAutoSleep.enabled)
+            } header: {
+                Text("Karty przeglądarki")
+            }
+
+            Section {
                 if model.alertSettings.mutedApps.isEmpty {
                     Text("Brak. Wyciszysz aplikację prawym kliknięciem na liście aplikacji.")
                         .foregroundStyle(.secondary)

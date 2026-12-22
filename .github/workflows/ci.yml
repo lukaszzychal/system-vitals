@@ -21,7 +21,7 @@ jobs:
     runs-on: macos-15
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # The runner's Swift is older than a local Xcode: print it so version-specific failures are obvious.
       - name: Show toolchain
         run: swift --version

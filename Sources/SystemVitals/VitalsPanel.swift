@@ -38,6 +38,7 @@ struct VitalsPanel: View {
                 Text("Ikony").tag(LabelStyle.icons)
             }
             .pickerStyle(.segmented)
+            LoginItemToggle(model: model)
             Button("Zakończ System Vitals") {
                 NSApplication.shared.terminate(nil)
             }
@@ -217,4 +218,25 @@ private func degrees(_ value: Double?) -> String {
 
 private func bytes(_ value: UInt64) -> String {
     ByteFormat.memory(value, decimalSeparator: Locale.current.decimalSeparator ?? ",")
+}
+
+/// "Uruchamiaj przy logowaniu", with a way to System Settings when macOS wants a confirmation there.
+private struct LoginItemToggle: View {
+    @Bindable var model: VitalsModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Toggle(
+                "Uruchamiaj przy logowaniu",
+                isOn: Binding(
+                    get: { model.launchAtLogin },
+                    set: { model.launchAtLogin = LoginItem.set($0) }))
+            if LoginItem.needsApproval {
+                Button("Zatwierdź w Ustawieniach systemowych…") { LoginItem.openSettings() }
+                    .buttonStyle(.link)
+                    .font(.caption)
+            }
+        }
+        .onAppear { model.launchAtLogin = LoginItem.isEnabled }
+    }
 }
