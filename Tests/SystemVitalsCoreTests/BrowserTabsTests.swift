@@ -135,6 +135,19 @@ struct NativeMessageFrameTests {
         #expect(buffer.isEmpty)
     }
 
+    @Test("a message that was read leaves no bytes behind in the buffer's storage")
+    func releasesReadBytes() {
+        // Given a buffer with one whole message and the start of the next one
+        var buffer = NativeMessageFrame.encode(Data(repeating: 0x61, count: 1000)) + Data([1, 0])
+
+        // When the message is taken out
+        _ = NativeMessageFrame.next(from: &buffer)
+
+        // Then the rest sits in fresh storage: a slice (startIndex > 0) would keep every byte ever read
+        #expect(buffer.startIndex == 0)
+        #expect(Array(buffer) == [1, 0])
+    }
+
     @Test("an absurd length is rejected instead of waiting forever")
     func rejectsHugeLength() {
         var buffer = Data([0xFF, 0xFF, 0xFF, 0x7F])

@@ -180,7 +180,9 @@ public enum NativeMessageFrame {
         }
         guard buffer.count >= 4 + length else { return nil }
         let message = buffer.subdata(in: buffer.startIndex + 4..<buffer.startIndex + 4 + length)
-        buffer.removeFirst(4 + length)
+        // A copy, not removeFirst: that only moves the start of the slice, so the storage would keep
+        // every byte ever received for as long as the browser runs.
+        buffer = Data(buffer.dropFirst(4 + length))
         return message
     }
 }
