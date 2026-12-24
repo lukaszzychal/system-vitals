@@ -32,7 +32,8 @@ final class BrowserHost: @unchecked Sendable {
 
         var buffer = Data()
         while true {
-            let chunk = FileHandle.standardInput.availableData
+            // This loop never returns to a run loop, so without its own pool every chunk would stay in memory.
+            let chunk = autoreleasepool { FileHandle.standardInput.availableData }
             if chunk.isEmpty { exit(0) }  // the browser closed the connection
             buffer.append(chunk)
             while let message = NativeMessageFrame.next(from: &buffer) {
