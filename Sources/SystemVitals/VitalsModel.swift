@@ -8,6 +8,7 @@ import SystemVitalsCore
 final class VitalsModel {
     private static let labelStyleKey = "labelStyle"
     private static let menuBarLayoutKey = "menuBarLayout"
+    private static let barModeKey = "menuBarMode"
     private static let appSortKey = "appSort"
     private static let notificationsKey = "notificationsEnabled"
     nonisolated static let alertSettingsKey = "alertSettings"
@@ -58,6 +59,11 @@ final class VitalsModel {
         didSet { UserDefaults.standard.set(menuBarLayout.stored, forKey: Self.menuBarLayoutKey) }
     }
 
+    /// Fixed, alerts only, or adjusting to the room in the menu bar.
+    var barMode: BarMode {
+        didSet { UserDefaults.standard.set(barMode.rawValue, forKey: Self.barModeKey) }
+    }
+
     /// Apps that used the most CPU since the Mac was unplugged; empty on mains power.
     var batteryConsumers: [BatteryConsumers.App] = []
 
@@ -70,6 +76,7 @@ final class VitalsModel {
         labelStyle = defaults.string(forKey: Self.labelStyleKey).flatMap(LabelStyle.init(rawValue:)) ?? .text
         menuBarLayout = MenuBarLayout(
             stored: defaults.dictionary(forKey: Self.menuBarLayoutKey) as? [String: String] ?? [:])
+        barMode = defaults.string(forKey: Self.barModeKey).flatMap(BarMode.init(rawValue:)) ?? .default
         alertSettings = AlertSettings.load(from: defaults.data(forKey: Self.alertSettingsKey))
         // bool(forKey:) also understands "NO"/"YES" given on the command line; missing means on.
         notificationsEnabled =

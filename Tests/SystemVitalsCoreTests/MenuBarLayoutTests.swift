@@ -6,39 +6,46 @@ import Testing
 struct MenuBarLayoutTests {
     @Test("by default the bar looks as before: CPU, RAM and temperature")
     func defaults() {
-        #expect(MenuBarLayout.defaults.metrics(levels: [:]) == [.cpu, .memory, .temperature])
+        #expect(MenuBarLayout.defaults.metrics(mode: .default, levels: [:]) == [.cpu, .memory, .temperature])
     }
 
-    @Test("a value set to alerts only appears while its alert lasts, in its usual place")
-    func onAlert() {
+    @Test("shows the chosen values in their usual order", arguments: [BarMode.fixed, .important, .rotating])
+    func chosen(mode: BarMode) {
         var layout = MenuBarLayout.defaults
-        layout[.memory] = .onAlert
-        layout[.battery] = .always
+        layout[.battery] = true
+        layout[.memory] = false
 
-        #expect(layout.metrics(levels: [:]) == [.cpu, .temperature, .battery])
-        #expect(layout.metrics(levels: [.memory: .normal]) == [.cpu, .temperature, .battery])
-        #expect(layout.metrics(levels: [.memory: .warning]) == [.cpu, .memory, .temperature, .battery])
+        #expect(layout.metrics(mode: mode, levels: [.memory: .critical]) == [.cpu, .temperature, .battery])
     }
 
-    @Test("a hidden value stays hidden even under an alert")
-    func hidden() {
-        var layout = MenuBarLayout.defaults
-        for metric in Metric.allCases { layout[metric] = .hidden }
+    @Test("alerts only: every value under an alert, chosen or not, and nothing else")
+    func alertsOnly() {
+        let layout = MenuBarLayout.defaults
 
-        #expect(layout.metrics(levels: [.cpu: .critical]).isEmpty)
+        #expect(layout.metrics(mode: .alertsOnly, levels: [:]).isEmpty)
+        #expect(layout.metrics(mode: .alertsOnly, levels: [.cpu: .normal]).isEmpty)
+        #expect(
+            layout.metrics(mode: .alertsOnly, levels: [.battery: .critical, .memory: .warning]) == [.memory, .battery])
     }
 
     @Test("survives saving; unknown names from another version are skipped")
     func storage() {
         var layout = MenuBarLayout.defaults
-        layout[.temperature] = .onAlert
-        layout[.disk] = .always
+        layout[.temperature] = false
+        layout[.disk] = true
         #expect(MenuBarLayout(stored: layout.stored) == layout)
 
-        let odd = MenuBarLayout(stored: ["cpu": "hidden", "fan": "always", "memory": "sometimes"])
-        #expect(odd[.cpu] == .hidden)
-        #expect(odd[.memory] == .always)
-        #expect(odd[.battery] == .hidden)
+        // "onAlert" could be set per value in the first version of this setting.
+        let odd = MenuBarLayout(stored: ["cpu": "hidden", "fan": "always", "memory": "sometimes", "disk": "onAlert"])
+        #expect(!odd[.cpu])
+        #expect(odd[.memory])
+        #expect(odd[.disk])
+        #expect(!odd[.battery])
+    }
+
+    @Test("modes are stored by stable raw values")
+    func modeRawValues() {
+        #expect(BarMode.allCases.map(\.rawValue) == ["fixed", "alertsOnly", "important", "rotating"])
     }
 
     @Test("battery and disk in the text style")

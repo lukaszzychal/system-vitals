@@ -10,6 +10,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
     /// Points from the right edge of the menu bar for the first launch.
     private static let initialPosition = 120.0
     private static let sampleInterval: TimeInterval = 2
+    private static let titlePadding: CGFloat = 8
 
     private var item: NSStatusItem?
     private let popover = NSPopover()
@@ -18,6 +19,8 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
     private let processSampler = ProcessSampler()
     private let notifier = AlertNotifier()
     private lazy var alertMonitor = AlertMonitor(model: model, notifier: notifier)
+    private var fitting = BarFitting()
+    private var fitCheck: Task<Void, Never>?
     private var settingsWindow: NSWindow?
     private var historyWindow: NSWindow?
     private let historyStore = HistoryStore()
@@ -44,6 +47,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
         popover.contentViewController = panelHost
 
         observeModel()
+        observeRoom()
         sampler.start(every: Self.sampleInterval) { [weak self] reading in
             Task { @MainActor in self?.model.reading = reading }
         }
@@ -88,12 +92,92 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
         guard let button = item?.button else { return }
         let snapshot = model.snapshot
         let levels = AlertLevel.byBarValue(model.alerts)
-        let metrics = model.menuBarLayout.metrics(levels: levels)
-        button.attributedTitle = MenuBarTitle.attributed(
-            MenuBarLabel.segments(for: snapshot, metrics: metrics), style: model.labelStyle, levels: levels)
+        let chosen = model.menuBarLayout.metrics(mode: model.barMode, levels: levels)
+        func title(_ metrics: [Metric]) -> NSAttributedString {
+            MenuBarTitle.attributed(
+                MenuBarLabel.segments(for: snapshot, metrics: metrics), style: model.labelStyle, levels: levels)
+        }
+        var metrics = chosen
+        var length = NSStatusItem.variableLength
+        switch model.barMode {
+        case .fixed: break
+        case .alertsOnly, .important:
+            metrics = BarFitting.kept(chosen, dropping: fitting.dropped, levels: levels)
+        case .rotating:
+            let turns = BarFitting.turns(chosen, dropping: fitting.dropped)
+            metrics = BarFitting.turn(of: turns, now: ProcessInfo.processInfo.systemUptime)
+            // As wide as the widest turn, so the item neither jumps nor stops fitting halfway round.
+            if turns.count > 1 {
+                length = (turns.map { title($0).size().width }.max() ?? 0).rounded(.up) + Self.titlePadding
+            }
+        }
+        if item?.length != length { item?.length = length }
+        button.attributedTitle = title(metrics)
         let alerts = model.alerts.isEmpty ? "" : ", alerty: \(model.alerts.count)"
         let label = metrics.isEmpty ? "System Vitals" : MenuBarLabel.text(for: snapshot, metrics: metrics)
         button.setAccessibilityLabel(label + alerts)
+        if !isItemVisible || fitting.isWaiting, fitCheck == nil { scheduleFitCheck() }
+    }
+
+    /// False while macOS hides the item; it reports a change after about half a second.
+    private var isItemVisible: Bool { item?.button?.window?.occlusionState.contains(.visible) ?? true }
+
+    /// The room changes with the front app's menu, and after the settings changed or the screen woke up.
+    private func observeRoom() {
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.addObserver(
+            self, selector: #selector(frontAppChanged), name: NSWorkspace.didActivateApplicationNotification,
+            object: nil)
+        for name in [NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.screensDidWakeNotification] {
+            workspace.addObserver(self, selector: #selector(roomChanged), name: name, object: nil)
+        }
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(roomChanged), name: NSApplication.didChangeScreenParametersNotification,
+            object: nil)
+        observeBarSettings()
+        frontAppChanged()
+    }
+
+    private func observeBarSettings() {
+        withObservationTracking {
+            _ = (model.menuBarLayout, model.labelStyle, model.barMode)
+        } onChange: { [weak self] in
+            Task { @MainActor in
+                self?.roomChanged()
+                self?.observeBarSettings()
+            }
+        }
+    }
+
+    @objc private func frontAppChanged() {
+        let app = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
+        fitting.frontAppChanged(to: app, now: ProcessInfo.processInfo.systemUptime)
+        updateButton()
+        scheduleFitCheck()
+    }
+
+    @objc private func roomChanged() {
+        fitting.reset()
+        updateButton()
+        scheduleFitCheck()
+    }
+
+    /// Gives macOS time to place the item, then drops a value if it is still hidden; repeats until it shows.
+    private func scheduleFitCheck() {
+        fitCheck?.cancel()
+        fitCheck = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(900))
+            guard !Task.isCancelled, let self else { return }
+            fitCheck = nil
+            // Under an open panel the item must not change its width: the panel would move with it.
+            guard model.barMode != .fixed, !popover.isShown else { return }
+            let before = fitting.dropped
+            let values = model.menuBarLayout.metrics(
+                mode: model.barMode, levels: AlertLevel.byBarValue(model.alerts)
+            ).count
+            fitting.settled(isVisible: isItemVisible, values: values, now: ProcessInfo.processInfo.systemUptime)
+            if fitting.dropped != before { updateButton() }
+        }
     }
 
     @objc private func togglePanel() {
