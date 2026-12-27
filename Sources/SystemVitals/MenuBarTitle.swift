@@ -8,6 +8,11 @@ enum MenuBarTitle {
     /// A figure space keeps "5%" as wide as "12%", so the item does not jitter every two seconds.
     private static let figureSpace = "\u{2007}"
 
+    /// Between an icon and its value, and between two values with icons. Narrow on purpose: next to the notch
+    /// macOS hides the whole item when it is a few points too wide.
+    private static let iconGap = "\u{200A}"
+    private static let valueGap = "\u{2005}"
+
     /// `levels`: values under an alert are drawn orange (warning) or red (critical).
     static func attributed(
         _ segments: [LabelSegment], style: LabelStyle, levels: [Metric: AlertLevel] = [:]
@@ -19,7 +24,7 @@ enum MenuBarTitle {
         let title = NSMutableAttributedString()
         for (index, segment) in segments.enumerated() {
             let color = levels[segment.metric].flatMap(AlertStyle.nsColor)
-            if index > 0 { title.append(text(style == .icons ? "  " : " · ")) }
+            if index > 0 { title.append(text(style == .icons ? valueGap : " · ")) }
             switch style {
             case .text:
                 let word = MenuBarLabel.word(segment.metric)
@@ -31,7 +36,7 @@ enum MenuBarTitle {
             case .icons:
                 if let icon = icon(for: segment) {
                     title.append(icon)
-                    title.append(text(" "))
+                    title.append(text(iconGap))
                 }
                 title.append(text(padded(segment.value), color: color))
             }
