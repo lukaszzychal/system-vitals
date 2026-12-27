@@ -102,3 +102,4 @@
   - `BatteryWearNotices`: one notification per threshold, remembered in the user defaults, reset by a new battery. Not an alert: wear never goes back, so it would stay on for good.
   - Low-battery alert now says what to do ("Bateria 15%: podłącz zasilacz", at the critical level "teraz").
   - Found: macOS refuses this app's notifications at every launch (didGrant 0). The panel now says so with a link to System Settings, and wear notices wait until they are allowed.
+- PR #28 merged and installed (2026-12-27); notifications are now allowed (didGrant 1). It was merged with a red CI: the older compiler there rejects a weak `self` sent from the authorization callback, the local one accepts it. Fixed on `fix/ci-notification-permission`.
