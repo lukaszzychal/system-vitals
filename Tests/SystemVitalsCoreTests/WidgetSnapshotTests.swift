@@ -97,3 +97,29 @@ struct MemoryPressureDisplayTests {
         #expect(MemoryPressure.unknown.displayName == "—")
     }
 }
+
+@Suite("Battery in the widget")
+struct WidgetBatteryTests {
+    @Test("carries the latest level and the power source")
+    func battery() {
+        let point = HistoryPoint(
+            time: 100, cpu: 0.1, memory: 0.5, swapBytes: 0, temperature: 40, pressure: 0, battery: 0.81)
+
+        let snapshot = WidgetSnapshot.make(
+            now: 100, recent: [point], apps: [], totalMemoryBytes: 1, alertCount: 0, pluggedIn: true)
+
+        #expect(snapshot.battery == 0.81)
+        #expect(snapshot.pluggedIn == true)
+    }
+
+    @Test("reads a file written before the battery was added")
+    func oldFile() throws {
+        let old = """
+            {"time":1,"totalMemoryBytes":1,"cpuTrend":[],"memoryTrend":[],"topApps":[],"alertCount":0}
+            """
+        let snapshot = try JSONDecoder().decode(WidgetSnapshot.self, from: Data(old.utf8))
+
+        #expect(snapshot.battery == nil)
+        #expect(snapshot.pluggedIn == nil)
+    }
+}

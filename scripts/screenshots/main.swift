@@ -108,7 +108,8 @@ enum Render {
     /// The app's own menu bar item on a dark strip, as macOS would draw it.
     static func menuBar(_ model: VitalsModel, width: CGFloat) -> NSImage {
         let title = MenuBarTitle.attributed(
-            MenuBarLabel.segments(for: model.snapshot), style: .text, levels: AlertLevel.byBarValue(model.alerts))
+            MenuBarLabel.segments(for: model.snapshot, metrics: [.cpu, .memory, .temperature, .battery]), style: .text,
+            levels: AlertLevel.byBarValue(model.alerts))
         let strip = HStack {
             Spacer()
             Text(AttributedString(title)).foregroundStyle(.white)
@@ -121,7 +122,7 @@ enum Render {
 
     static func panel(_ name: String, model: VitalsModel) {
         let panel = content(VitalsPanel(model: model), width: 380)
-        let bar = menuBar(model, width: 230)
+        let bar = menuBar(model, width: 300)
         let margin = 36.0
         let gap = 10.0
         let size = NSSize(

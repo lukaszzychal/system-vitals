@@ -6,11 +6,18 @@ public struct VitalsSnapshot: Equatable, Sendable {
     public var memoryUsage: Double?
     /// Hottest thermal zone, in degrees Celsius.
     public var temperatureCelsius: Double?
+    public var battery: BatteryStatus?
+    public var disk: DiskSpace?
 
-    public init(cpuUsage: Double?, memoryUsage: Double?, temperatureCelsius: Double?) {
+    public init(
+        cpuUsage: Double?, memoryUsage: Double?, temperatureCelsius: Double?, battery: BatteryStatus? = nil,
+        disk: DiskSpace? = nil
+    ) {
         self.cpuUsage = cpuUsage
         self.memoryUsage = memoryUsage
         self.temperatureCelsius = temperatureCelsius
+        self.battery = battery
+        self.disk = disk
     }
 
     public static let unknown = VitalsSnapshot(cpuUsage: nil, memoryUsage: nil, temperatureCelsius: nil)

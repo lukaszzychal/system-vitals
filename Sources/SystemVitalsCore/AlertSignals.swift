@@ -16,6 +16,10 @@ public struct AlertRules: Equatable, Sendable {
     public var appCPU: ThresholdRule
     /// One app's memory growth in bytes per hour: the usual sign of a leak.
     public var appGrowth: ThresholdRule
+    /// Share of the battery already used up (0.8 = 20% left), watched only on battery power.
+    public var battery: ThresholdRule
+    /// Share of the startup disk in use.
+    public var disk: ThresholdRule
 
     public static let defaults = AlertRules(
         memoryPressure: ThresholdRule(warning: 1, critical: 2, warningAfter: 300, criticalAfter: 0),
@@ -24,7 +28,10 @@ public struct AlertRules: Equatable, Sendable {
         thermal: ThresholdRule(warning: 2, critical: 3, warningAfter: 0, criticalAfter: 0),
         appMemory: ThresholdRule(warning: 0.25, critical: 0.5, warningAfter: 600, criticalAfter: 60),
         appCPU: ThresholdRule(warning: 1, critical: nil, warningAfter: 300, criticalAfter: 0),
-        appGrowth: ThresholdRule(warning: Double(4 << 30), critical: nil, warningAfter: 0, criticalAfter: 0))
+        appGrowth: ThresholdRule(warning: Double(4 << 30), critical: nil, warningAfter: 0, criticalAfter: 0),
+        battery: ThresholdRule(warning: 0.8, critical: 0.9, warningAfter: 0, criticalAfter: 0),
+        // A tenth of a disk is a lot to free up: this one clears after 2%.
+        disk: ThresholdRule(warning: 0.9, critical: 0.95, warningAfter: 0, criticalAfter: 0, release: 0.98))
 }
 
 /// What the alerts look at, read once per check.
@@ -39,10 +46,13 @@ public struct AlertInputs: Sendable {
     public var apps: [AppGroup]
     /// Bytes per hour by app group id, from `MemoryGrowth`.
     public var memoryGrowthPerHour: [String: Double]
+    public var battery: BatteryStatus?
+    public var disk: DiskSpace?
 
     public init(
         cpuTotal: Double?, pressure: MemoryPressure, swap: SwapUsage?, thermalLevel: Int?, totalMemoryBytes: UInt64,
-        coreCount: Int, apps: [AppGroup], memoryGrowthPerHour: [String: Double]
+        coreCount: Int, apps: [AppGroup], memoryGrowthPerHour: [String: Double],
+        battery: BatteryStatus? = nil, disk: DiskSpace? = nil
     ) {
         self.cpuTotal = cpuTotal
         self.pressure = pressure
@@ -52,6 +62,8 @@ public struct AlertInputs: Sendable {
         self.coreCount = coreCount
         self.apps = apps
         self.memoryGrowthPerHour = memoryGrowthPerHour
+        self.battery = battery
+        self.disk = disk
     }
 }
 
@@ -101,6 +113,23 @@ public enum AlertSignals {
                     detail: "Stan termiczny \(thermal >= 3 ? "krytyczny" : "wysoki"): macOS zwalnia procesor, "
                         + "żeby go schłodzić."))
         }
+        // No signal on mains power: plugging in clears the alert at once.
+        if let battery = inputs.battery, !battery.isPluggedIn {
+            let time = battery.minutesRemaining.map { "Zostało około \(BatteryStatus.duration(minutes: $0)). " } ?? ""
+            signals.append(
+                AlertSignal(
+                    id: "battery", metric: .battery, value: Double(100 - battery.percent) / 100, rule: rules.battery,
+                    summary: "Niski poziom baterii: \(battery.percent)%", detail: time + "Podłącz zasilacz."))
+        }
+        if let disk = inputs.disk {
+            signals.append(
+                AlertSignal(
+                    id: "disk", metric: .disk, value: disk.usedShare, rule: rules.disk,
+                    summary: "Mało miejsca na dysku: \(diskSize(disk.availableBytes))",
+                    detail:
+                        "Wolne \(diskSize(disk.availableBytes)) z \(diskSize(disk.totalBytes)). Swap i aktualizacje "
+                        + "macOS też potrzebują miejsca, a przy pełnym dysku aplikacje mogą się zamykać."))
+        }
         return signals
     }
 
@@ -137,6 +166,8 @@ public enum AlertSignals {
     private static func percent(_ share: Double) -> String { "\(Int((share * 100).rounded()))%" }
 
     private static func memory(_ bytes: UInt64) -> String { ByteFormat.memory(bytes, decimalSeparator: separator) }
+
+    private static func diskSize(_ bytes: UInt64) -> String { ByteFormat.disk(bytes, decimalSeparator: separator) }
 
     private static func minutes(_ seconds: Double) -> String { "\(Int((seconds / 60).rounded())) min" }
 }

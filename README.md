@@ -7,11 +7,11 @@ XPC services) and every running copy is shown as a separate instance.
 <img src="docs/images/demo.webp" alt="Demo: live readings, an alert when the browser takes too much memory, putting its unused tabs to sleep, and the history window" width="720">
 
 <p>
-  <img src="docs/images/panel.webp" alt="Menu bar item and panel: an alert for one app, CPU with per-core bars, memory, pressure, swap, temperature and the app list sorted by memory" width="270">
+  <img src="docs/images/panel.webp" alt="Menu bar item and panel: an alert for one app, CPU with per-core bars, memory, pressure, swap, temperature, battery, free disk space and the app list sorted by memory" width="270">
   <img src="docs/images/browser-tabs.webp" alt="The browser's row expanded: tabs with an estimated weight and a button that puts unused tabs to sleep" width="270">
 </p>
 <p>
-  <img src="docs/images/history.webp" alt="History window: one hour of CPU, memory, swap in GB and temperature, and the apps that used the most" width="400">
+  <img src="docs/images/history.webp" alt="History window: one hour of CPU, memory, swap in GB, temperature and battery, and the apps that used the most" width="400">
   <img src="docs/images/alert-settings.webp" alt="Alert settings: a threshold and a duration for every kind of alert" width="308">
 </p>
 <img src="docs/images/widget.webp" alt="Small and medium desktop widgets" width="480">
@@ -20,16 +20,19 @@ The interface is in Polish. The images come from the app's real views with made-
 (`scripts/render-screenshots.sh`).
 
 **Works today:** CPU (all cores, E/P clusters, per-core bars), memory (used, available, compressed,
-pressure, swap), temperatures (chip, battery, thermal state), app list with search, sorting, process roles,
+pressure, swap), temperatures (chip, battery, thermal state), battery (level,
+time left, health, cycles, and which apps used the most CPU since unplugging, as an estimate), free disk space, app list with search, sorting, process roles,
 quit and force quit, info bubbles with definitions, text or icon labels in the menu bar, threshold alerts
-(memory pressure, swap, CPU, heat, and per app: memory, CPU, memory growth) with a duration, hysteresis and
+(memory pressure, swap, CPU, heat, low battery, low disk space, and per app: memory, CPU, memory growth) with a duration, hysteresis and
 macOS notifications; values under an alert turn orange or red in the menu bar.
+Menu bar: CPU, RAM, temperature, battery and free disk space can each be shown always, only while they have
+an alert, or never (panel, "Pasek menu"). With nothing to show, a small icon stays so the panel can be opened.
 Thresholds, durations and each kind of alert can be changed in the alert settings window (gear icon in the
 panel); a single app can be muted from its right-click menu.
-History: the last 7 days of CPU, memory, swap and temperature (every 15 s) and the heaviest apps (every
+History: the last 7 days of CPU, memory, swap, temperature and battery (every 15 s) and the heaviest apps (every
 minute) are kept in a local SQLite file; the "Historia" window shows charts for 1 hour, 24 hours or 7 days
 and the apps that used the most (refreshed every 15 s while open). Nothing leaves the Mac.
-Desktop widget (small and medium): CPU, memory, temperature, the last hour and the three heaviest apps.
+Desktop widget (small and medium): CPU, memory, temperature, battery, the last hour and the three heaviest apps.
 Browser extension (Brave, Chrome, Edge): tabs with an estimated weight inside the browser's row, and
 putting tabs to sleep one by one or all unused for over 30 minutes.
 

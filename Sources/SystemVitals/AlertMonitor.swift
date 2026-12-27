@@ -12,6 +12,7 @@ final class AlertMonitor {
     private let processes = ProcessSampler()
     private var tracker = AlertTracker()
     private var growth = MemoryGrowth()
+    private var batteryConsumers = BatteryConsumers()
     private let coreCount = ProcessInfo.processInfo.activeProcessorCount
     /// Tab reports come every 30 s; waiting longer than that keeps the same tabs from being sent twice.
     private static let tabSleepCooldown: TimeInterval = 120
@@ -36,10 +37,13 @@ final class AlertMonitor {
         guard list.cpuReady, let reading = model.reading else { return }
         let now = ProcessInfo.processInfo.systemUptime
         growth.record(list.groups, now: now)
+        batteryConsumers.record(list.groups, onBattery: reading.battery.map { !$0.isPluggedIn } ?? false)
+        model.batteryConsumers = batteryConsumers.top(limit: 3)
         let inputs = AlertInputs(
             cpuTotal: reading.cpu?.total, pressure: reading.pressure, swap: reading.swap,
             thermalLevel: reading.thermalState.rawValue, totalMemoryBytes: reading.memory?.totalBytes ?? 0,
-            coreCount: coreCount, apps: list.groups, memoryGrowthPerHour: growth.perHour())
+            coreCount: coreCount, apps: list.groups, memoryGrowthPerHour: growth.perHour(),
+            battery: reading.battery, disk: reading.disk)
 
         let changes = tracker.update(AlertSignals.make(inputs, settings: model.alertSettings), now: now)
         model.alerts = tracker.active

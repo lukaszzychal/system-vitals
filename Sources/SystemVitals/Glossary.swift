@@ -40,6 +40,26 @@ enum Glossary {
         "Stan termiczny: ocena samego macOS. „W normie” to brak ograniczeń. Przy stanie „wysoki” "
         + "i „krytyczny” system zwalnia procesor, żeby go schłodzić."
 
+    static let battery =
+        "Bateria: poziom taki sam jak w macOS. Podłączony Mac nie zawsze ładuje: macOS często zatrzymuje poziom "
+        + "na 80%, żeby oszczędzać baterię. Kondycja to dzisiejsza pojemność w porównaniu z fabryczną; poniżej 80% "
+        + "Apple zaleca rozważyć wymianę. Cykl to zużycie łącznie 100% pojemności, także w kilku częściach."
+
+    static let batteryConsumers =
+        "Aplikacje, które od odłączenia zasilacza najwięcej używały procesora, i ich udział w pracy wszystkich "
+        + "aplikacji. To szacunek: macOS nie podaje zużycia energii bez uprawnień administratora, a ekran i grafika "
+        + "też zużywają baterię. Po podłączeniu zasilacza liczenie zaczyna się od nowa."
+
+    static let disk =
+        "Dysk: wolne miejsce na dysku systemowym, liczone jak Finder, razem z tym, co macOS sam może "
+        + "usunąć (np. kopie plików z iCloud). Swap leży na tym samym dysku, więc przy pełnym dysku Mac "
+        + "nie ma gdzie odłożyć danych z RAM-u."
+
+    static let menuBar =
+        "Wybierz, co widać w pasku menu. „Przy alercie” pokazuje wartość tylko wtedy, gdy dotyczy jej alert. "
+        + "Gdy nie ma nic do pokazania, zostaje mała ikona, żeby dało się otworzyć ten panel. Systemową ikonę "
+        + "baterii ukryjesz w Ustawieniach systemowych, w części o pasku menu."
+
     static let apps =
         "Aplikacje: każdy program razem ze wszystkimi swoimi procesami (np. kartami przeglądarki). "
         + "„N proc.” to liczba procesów zsumowanych w wierszu, „×N” to liczba uruchomionych kopii "
@@ -91,6 +111,9 @@ enum Glossary {
             + "tylko przy podwyższonym ciśnieniu pamięci;\n"
             + "• CPU ponad \(percent(rules.cpu.warning)) przez \(minutes(rules.cpu.warningAfter));\n"
             + "• stan termiczny wysoki lub krytyczny;\n"
+            + "• bateria: zostało \(percent(1 - (rules.battery.warning ?? 1))) lub mniej, krytycznie "
+            + "\(percent(1 - (rules.battery.critical ?? 1))), tylko bez zasilacza;\n"
+            + "• dysk zajęty w \(percent(rules.disk.warning)), krytycznie w \(percent(rules.disk.critical));\n"
             + "• aplikacja zajmuje ponad \(percent(rules.appMemory.warning)) RAM-u przez "
             + "\(minutes(rules.appMemory.warningAfter)), ponad \(percent(rules.appMemory.critical)) przez "
             + "\(minutes(rules.appMemory.criticalAfter));\n"

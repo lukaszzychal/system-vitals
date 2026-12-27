@@ -120,3 +120,27 @@ struct AlertSettingsTests {
         #expect(clean.rules.cpu.warningAfter == 0)
     }
 }
+
+@Suite("Settings saved before battery and disk alerts")
+struct OlderAlertSettingsTests {
+    @Test("keep the author's own thresholds and get defaults for the new rules")
+    func olderFile() {
+        let old = Data(#"{"rules":{"cpu":{"warning":0.7}},"disabled":["swap"],"mutedApps":{}}"#.utf8)
+
+        let settings = AlertSettings.load(from: old)
+
+        #expect(settings.rules.cpu.warning == 0.7)
+        #expect(settings.disabled == [.swap])
+        #expect(settings.rules.battery == AlertRules.defaults.battery)
+        #expect(settings.rules.disk == AlertRules.defaults.disk)
+    }
+
+    @Test("changed battery and disk thresholds survive saving")
+    func roundTrip() throws {
+        var settings = AlertSettings.defaults
+        settings.rules.battery.warning = 0.7
+        settings.rules.disk.critical = 0.99
+
+        #expect(AlertSettings.load(from: try JSONEncoder().encode(settings)) == settings)
+    }
+}

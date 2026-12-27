@@ -7,6 +7,7 @@ import SystemVitalsCore
 @Observable
 final class VitalsModel {
     private static let labelStyleKey = "labelStyle"
+    private static let menuBarLayoutKey = "menuBarLayout"
     private static let appSortKey = "appSort"
     private static let notificationsKey = "notificationsEnabled"
     nonisolated static let alertSettingsKey = "alertSettings"
@@ -52,6 +53,14 @@ final class VitalsModel {
         didSet { UserDefaults.standard.set(labelStyle.rawValue, forKey: Self.labelStyleKey) }
     }
 
+    /// Which values the menu bar shows.
+    var menuBarLayout: MenuBarLayout {
+        didSet { UserDefaults.standard.set(menuBarLayout.stored, forKey: Self.menuBarLayoutKey) }
+    }
+
+    /// Apps that used the most CPU since the Mac was unplugged; empty on mains power.
+    var batteryConsumers: [BatteryConsumers.App] = []
+
     var appSort: AppListQuery.Sort {
         didSet { UserDefaults.standard.set(appSort.rawValue, forKey: Self.appSortKey) }
     }
@@ -59,6 +68,8 @@ final class VitalsModel {
     init() {
         let defaults = UserDefaults.standard
         labelStyle = defaults.string(forKey: Self.labelStyleKey).flatMap(LabelStyle.init(rawValue:)) ?? .text
+        menuBarLayout = MenuBarLayout(
+            stored: defaults.dictionary(forKey: Self.menuBarLayoutKey) as? [String: String] ?? [:])
         alertSettings = AlertSettings.load(from: defaults.data(forKey: Self.alertSettingsKey))
         // bool(forKey:) also understands "NO"/"YES" given on the command line; missing means on.
         notificationsEnabled =
@@ -76,6 +87,7 @@ final class VitalsModel {
         VitalsSnapshot(
             cpuUsage: reading?.cpu?.total,
             memoryUsage: reading?.memory?.usage,
-            temperatureCelsius: reading?.temperatures?.headline)
+            temperatureCelsius: reading?.temperatures?.headline,
+            battery: reading?.battery, disk: reading?.disk)
     }
 }

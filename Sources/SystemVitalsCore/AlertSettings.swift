@@ -46,7 +46,8 @@ public struct AlertSettings: Equatable, Sendable, Codable {
         copy.rules = AlertRules(
             memoryPressure: rules.memoryPressure.sanitized(), swap: rules.swap.sanitized(), cpu: rules.cpu.sanitized(),
             thermal: rules.thermal.sanitized(), appMemory: rules.appMemory.sanitized(),
-            appCPU: rules.appCPU.sanitized(), appGrowth: rules.appGrowth.sanitized())
+            appCPU: rules.appCPU.sanitized(), appGrowth: rules.appGrowth.sanitized(),
+            battery: rules.battery.sanitized(), disk: rules.disk.sanitized())
         copy.tabAutoSleep.idleMinutes = max(tabAutoSleep.idleMinutes, TabAutoSleepSettings.minimumIdleMinutes)
         return copy
     }
@@ -97,7 +98,7 @@ extension ThresholdRule {
 
 extension AlertRules: Codable {
     private enum CodingKeys: String, CodingKey {
-        case memoryPressure, cpu, thermal, appMemory, appCPU, appGrowth
+        case memoryPressure, cpu, thermal, appMemory, appCPU, appGrowth, battery, disk
         /// A new key: "swap" held a share of the swap files, which would mean something else now.
         case swap = "swapShareOfRAM"
     }
@@ -113,7 +114,8 @@ extension AlertRules: Codable {
             memoryPressure: rule(.memoryPressure, base.memoryPressure), swap: rule(.swap, base.swap),
             cpu: rule(.cpu, base.cpu), thermal: rule(.thermal, base.thermal),
             appMemory: rule(.appMemory, base.appMemory), appCPU: rule(.appCPU, base.appCPU),
-            appGrowth: rule(.appGrowth, base.appGrowth))
+            appGrowth: rule(.appGrowth, base.appGrowth), battery: rule(.battery, base.battery),
+            disk: rule(.disk, base.disk))
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -125,5 +127,7 @@ extension AlertRules: Codable {
         try container.encode(appMemory, forKey: .appMemory)
         try container.encode(appCPU, forKey: .appCPU)
         try container.encode(appGrowth, forKey: .appGrowth)
+        try container.encode(battery, forKey: .battery)
+        try container.encode(disk, forKey: .disk)
     }
 }

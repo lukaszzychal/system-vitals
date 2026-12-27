@@ -9,9 +9,12 @@ public struct HistoryPoint: Equatable, Sendable {
     public var temperature: Double?
     /// 0 normal, 1 warning, 2 critical.
     public var pressure: Double?
+    /// Battery level, 0...1; `nil` on a Mac without one.
+    public var battery: Double?
 
     public init(
-        time: Double, cpu: Double?, memory: Double?, swapBytes: Double?, temperature: Double?, pressure: Double?
+        time: Double, cpu: Double?, memory: Double?, swapBytes: Double?, temperature: Double?, pressure: Double?,
+        battery: Double? = nil
     ) {
         self.time = time
         self.cpu = cpu
@@ -19,6 +22,7 @@ public struct HistoryPoint: Equatable, Sendable {
         self.swapBytes = swapBytes
         self.temperature = temperature
         self.pressure = pressure
+        self.battery = battery
     }
 }
 
@@ -68,7 +72,8 @@ public enum HistorySeries {
             }
             return HistoryPoint(
                 time: from + (Double(index) + 0.5) * width, cpu: mean(\.cpu), memory: mean(\.memory),
-                swapBytes: mean(\.swapBytes), temperature: mean(\.temperature), pressure: mean(\.pressure))
+                swapBytes: mean(\.swapBytes), temperature: mean(\.temperature), pressure: mean(\.pressure),
+                battery: mean(\.battery))
         }
     }
 }

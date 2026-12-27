@@ -40,11 +40,16 @@ enum AppListDump {
         if let ticks, let now = CPUReader.ticks() {
             cpu = CPULoadCalculator.load(previous: ticks, current: now, efficiencyCoreCount: 0)?.total
         }
+        let battery = BatteryReader.status(wear: BatteryReader.wear())
+        let disk = DiskReader.space()
+        print("battery: \(battery.map { "\($0)" } ?? "none")")
+        print("disk: \(disk.map { "\($0)" } ?? "unknown")")
         let inputs = AlertInputs(
             cpuTotal: cpu, pressure: MemoryReader.pressure(), swap: MemoryReader.swap(),
             thermalLevel: ProcessInfo.processInfo.thermalState.rawValue,
             totalMemoryBytes: MemoryReader.usage()?.totalBytes ?? 0,
-            coreCount: ProcessInfo.processInfo.activeProcessorCount, apps: list.groups, memoryGrowthPerHour: [:])
+            coreCount: ProcessInfo.processInfo.activeProcessorCount, apps: list.groups, memoryGrowthPerHour: [:],
+            battery: battery, disk: disk)
         let settings = AlertSettings.load(from: UserDefaults.standard.data(forKey: VitalsModel.alertSettingsKey))
         let signals = AlertSignals.make(inputs, settings: settings).map { signal in
             var signal = signal

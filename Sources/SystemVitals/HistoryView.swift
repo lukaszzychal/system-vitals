@@ -60,6 +60,10 @@ struct HistoryView: View {
                 "Swap", unit: "GB", values: points.map { ($0.time, $0.swapBytes.map { $0 / Double(1 << 30) }) },
                 maxY: nil, decimals: 1)
             chart("Temperatura układu", unit: "°C", values: points.map { ($0.time, $0.temperature) }, maxY: nil)
+            // Left out on a Mac without a battery (and until the first reading with one).
+            if points.contains(where: { $0.battery != nil }) {
+                chart("Bateria", unit: "%", values: points.map { ($0.time, $0.battery.map { $0 * 100 }) }, maxY: 100)
+            }
         }
         Divider()
         topConsumers

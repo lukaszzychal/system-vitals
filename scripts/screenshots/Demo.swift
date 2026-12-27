@@ -109,7 +109,11 @@ enum Demo {
                 SensorReading(name: "PMU tdie1", celsius: 51 + extraLoad * 40),
                 SensorReading(name: "gas gauge battery", celsius: 31),
             ]),
-            thermalState: .nominal)
+            thermalState: .nominal,
+            battery: BatteryStatus(
+                charge: 0.64, isPluggedIn: false, isCharging: false, minutesRemaining: 250, cycleCount: 143,
+                health: 0.91),
+            disk: DiskSpace(totalBytes: 994_700_000_000, availableBytes: 312_000_000_000))
     }
 
     static func model(alert: Bool) -> VitalsModel {
@@ -122,6 +126,9 @@ enum Demo {
     static func update(_ model: VitalsModel, alert: Bool) {
         model.reading = reading
         let groups = groups
+        var consumers = BatteryConsumers()
+        consumers.record(groups, onBattery: true)
+        model.batteryConsumers = consumers.top(limit: 3)
         model.appList = AppListReading(
             groups: groups, processCount: groups.reduce(0) { $0 + $1.processCount }, deniedCount: 214, cpuReady: true)
         model.tabReports = ["com.brave.Browser": tabs]
@@ -171,7 +178,7 @@ enum Demo {
         return HistoryPoint(
             time: now - secondsAgo, cpu: 0.18 + 0.58 * bump + wave, memory: 0.62 + 0.14 * x + 0.05 * bump,
             swapBytes: (0.6 + 1.2 / (1 + exp(-(x - 0.55) * 18))) * gib, temperature: 44 + 27 * bump + wave * 40,
-            pressure: 0)
+            pressure: 0, battery: 0.8 - 0.16 * x)
     }
 
     static func historyStore() -> HistoryStore {
@@ -187,7 +194,8 @@ enum Demo {
     static var widget: WidgetSnapshot {
         var snapshot = WidgetSnapshot.make(
             now: now, recent: (0..<240).map { point(Double(239 - $0) * 15) }, apps: groups,
-            totalMemoryBytes: 32 << 30, alertCount: 0)
+            totalMemoryBytes: 32 << 30, alertCount: 0,
+            pluggedIn: false)
         snapshot.cpu = reading.cpu?.total
         snapshot.memory = reading.memory?.usage
         snapshot.temperature = reading.temperatures?.headline

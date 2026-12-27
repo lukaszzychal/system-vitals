@@ -19,11 +19,14 @@ final class WidgetPublisher {
     private var lastReload = Date.distantPast
     private let encoder = JSONEncoder()
 
-    func publish(_ point: HistoryPoint, apps: [AppGroup], totalMemoryBytes: UInt64, alertCount: Int) {
+    func publish(
+        _ point: HistoryPoint, apps: [AppGroup], totalMemoryBytes: UInt64, alertCount: Int, pluggedIn: Bool?
+    ) {
         recent.append(point)
         recent.removeAll { $0.time < point.time - WidgetSnapshot.trendSpan }
         let snapshot = WidgetSnapshot.make(
-            now: point.time, recent: recent, apps: apps, totalMemoryBytes: totalMemoryBytes, alertCount: alertCount)
+            now: point.time, recent: recent, apps: apps, totalMemoryBytes: totalMemoryBytes, alertCount: alertCount,
+            pluggedIn: pluggedIn)
         do {
             try encoder.encode(snapshot).write(to: Self.fileURL, options: .atomic)
         } catch {

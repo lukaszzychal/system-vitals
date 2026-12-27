@@ -29,7 +29,7 @@ public struct ThresholdRule: Equatable, Sendable, Encodable {
 }
 
 public enum AlertMetric: String, Sendable {
-    case memoryPressure, swap, cpu, thermal, appMemory, appCPU, appGrowth
+    case memoryPressure, swap, cpu, thermal, appMemory, appCPU, appGrowth, battery, disk
 }
 
 /// One value to watch, already described for people.
@@ -147,6 +147,8 @@ extension AlertMetric {
         case .memoryPressure, .swap, .appMemory, .appGrowth: .memory
         case .cpu, .appCPU: .cpu
         case .thermal: .temperature
+        case .battery: .battery
+        case .disk: .disk
         }
     }
 }
