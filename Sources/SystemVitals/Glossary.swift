@@ -56,10 +56,11 @@ enum Glossary {
         + "nie ma gdzie odłożyć danych z RAM-u."
 
     static let menuBar =
-        "Wybierz, co widać w pasku menu. Gdy menu programu nie zostawia miejsca, macOS chowa całą ikonę. Tryby "
-        + "„Dopasuj” temu zapobiegają: pokazują mniej wartości, a na końcu samą ikonę, i wracają do pełnego widoku, "
-        + "gdy jest miejsce. „Tylko alerty” zajmuje najmniej. Systemową ikonę baterii ukryjesz w Ustawieniach "
-        + "systemowych, w części o pasku menu."
+        "Wybierz, co widać w pasku menu. Gdy pasek jest pełny, macOS chowa ikony, które się nie mieszczą, także "
+        + "innych programów. „Najważniejsze” i „Na przemian” zajmują mało miejsca, więc temu zapobiegają, "
+        + "a „Tylko alerty” zajmuje najmniej. Gdy macOS schowa System Vitals, w każdym trybie pokazuje on mniej "
+        + "wartości, a na końcu samą ikonę. Systemową ikonę baterii ukryjesz w Ustawieniach systemowych, "
+        + "w części o pasku menu."
 
     static let apps =
         "Aplikacje: każdy program razem ze wszystkimi swoimi procesami (np. kartami przeglądarki). "

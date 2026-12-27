@@ -8,6 +8,7 @@ import SystemVitalsCore
 final class VitalsModel {
     private static let labelStyleKey = "labelStyle"
     private static let menuBarLayoutKey = "menuBarLayout"
+    private static let barValueLimitKey = "menuBarValueLimit"
     private static let barModeKey = "menuBarMode"
     private static let appSortKey = "appSort"
     private static let notificationsKey = "notificationsEnabled"
@@ -59,9 +60,15 @@ final class VitalsModel {
         didSet { UserDefaults.standard.set(menuBarLayout.stored, forKey: Self.menuBarLayoutKey) }
     }
 
-    /// Fixed, alerts only, or adjusting to the room in the menu bar.
+    /// All values, alerts only, or a compact form.
     var barMode: BarMode {
         didSet { UserDefaults.standard.set(barMode.rawValue, forKey: Self.barModeKey) }
+    }
+
+    static let barValueLimits = 1...4
+    /// How many values the compact modes show at a time.
+    var barValueLimit: Int {
+        didSet { UserDefaults.standard.set(barValueLimit, forKey: Self.barValueLimitKey) }
     }
 
     /// Apps that used the most CPU since the Mac was unplugged; empty on mains power.
@@ -77,6 +84,10 @@ final class VitalsModel {
         menuBarLayout = MenuBarLayout(
             stored: defaults.dictionary(forKey: Self.menuBarLayoutKey) as? [String: String] ?? [:])
         barMode = defaults.string(forKey: Self.barModeKey).flatMap(BarMode.init(rawValue:)) ?? .default
+        // Missing reads as 0, which the range turns into 1.
+        barValueLimit = min(
+            max(defaults.integer(forKey: Self.barValueLimitKey), Self.barValueLimits.lowerBound),
+            Self.barValueLimits.upperBound)
         alertSettings = AlertSettings.load(from: defaults.data(forKey: Self.alertSettingsKey))
         // bool(forKey:) also understands "NO"/"YES" given on the command line; missing means on.
         notificationsEnabled =
