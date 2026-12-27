@@ -38,7 +38,7 @@ struct AppListSection: View {
                     }
                 }
                 // Gives way first when the panel would be taller than the screen (see VitalsPanel).
-                .frame(minHeight: 120, idealHeight: 260, maxHeight: 260)
+                .frame(minHeight: 90, idealHeight: 260, maxHeight: 260)
                 if let message {
                     Text(message).font(.caption).foregroundStyle(.orange)
                 }

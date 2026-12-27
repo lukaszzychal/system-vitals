@@ -1,3 +1,8 @@
+// System Vitals
+// Copyright (C) 2026 Łukasz Zychal <https://lukaszzychal.dev/pl/>
+// https://www.linkedin.com/in/lukaszzychal/
+// GNU GPL v3.0 with an attribution term, see LICENSE and NOTICE.
+
 import AppKit
 
 // Plain AppKit start-up: NSStatusItem lets us seed the item's position (see MenuBarController).
