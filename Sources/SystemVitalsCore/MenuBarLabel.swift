@@ -25,7 +25,7 @@ public enum MenuBarLabel {
 
     /// `metrics`: what to show, from `MenuBarLayout.metrics(levels:)`.
     public static func segments(
-        for snapshot: VitalsSnapshot, metrics: [Metric] = MenuBarLayout.defaults.metrics(levels: [:])
+        for snapshot: VitalsSnapshot, metrics: [Metric] = MenuBarLayout.defaults.metrics(mode: .default, levels: [:])
     ) -> [LabelSegment] {
         metrics.map { metric in
             switch metric {
@@ -49,7 +49,7 @@ public enum MenuBarLabel {
 
     /// Plain text form, also used as the accessibility label in both styles.
     public static func text(
-        for snapshot: VitalsSnapshot, metrics: [Metric] = MenuBarLayout.defaults.metrics(levels: [:])
+        for snapshot: VitalsSnapshot, metrics: [Metric] = MenuBarLayout.defaults.metrics(mode: .default, levels: [:])
     ) -> String {
         segments(for: snapshot, metrics: metrics)
             .map { segment in

@@ -25,10 +25,9 @@ time left, health, cycles, and which apps used the most CPU since unplugging, as
 quit and force quit, info bubbles with definitions, text or icon labels in the menu bar, threshold alerts
 (memory pressure, swap, CPU, heat, low battery, low disk space, and per app: memory, CPU, memory growth) with a duration, hysteresis and
 macOS notifications; values under an alert turn orange or red in the menu bar.
-Menu bar: CPU, RAM, temperature, battery and free disk space can each be shown always, only while they have
-an alert, or never (panel, "Pasek menu"). With nothing to show, a small icon stays so the panel can be opened.
-When macOS would hide the item for lack of room, it drops values one by one, down to that icon, and grows back
-when there is room (can be switched off).
+Menu bar: choose from CPU, RAM, temperature, battery and free disk space, and how they behave (panel, "Pasek
+menu"): always all of them; only values under an alert; or all of them while there is room, and otherwise the
+most needed ones or all in turns every 4 seconds. At least a small icon stays, so the panel can be opened.
 Thresholds, durations and each kind of alert can be changed in the alert settings window (gear icon in the
 panel); a single app can be muted from its right-click menu.
 History: the last 7 days of CPU, memory, swap, temperature and battery (every 15 s) and the heaviest apps (every

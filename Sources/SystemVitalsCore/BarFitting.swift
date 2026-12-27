@@ -10,7 +10,6 @@ public struct BarFitting: Sendable {
     private var known: [String: (dropped: Int, since: Double)] = [:]
     /// Even the icon was hidden: no room at all, or the whole bar was hidden (full screen, screen asleep).
     /// The icon then waits, and the full width gets another try as soon as the icon shows.
-
     public private(set) var isWaiting = false
 
     public init() {}
@@ -55,5 +54,22 @@ public struct BarFitting: Sendable {
         let calm = ranked.filter { !alerted.contains($0) }
         let kept = (alerted + calm).prefix(max(metrics.count - count, 0))
         return metrics.filter(kept.contains)
+    }
+
+    private static let turnLength: Double = 4
+
+    /// The groups of values to show one after another in the room that is left.
+    public static func turns(_ metrics: [Metric], dropping count: Int) -> [[Metric]] {
+        let slots = metrics.count - count
+        guard slots > 0 else { return [[]] }
+        guard slots < metrics.count else { return [metrics] }
+        return metrics.indices.map { start in
+            let indices = (0..<slots).map { (start * slots + $0) % metrics.count }
+            return metrics.enumerated().filter { indices.contains($0.offset) }.map(\.element)
+        }
+    }
+
+    public static func turn(of turns: [[Metric]], now: Double) -> [Metric] {
+        turns.isEmpty ? [] : turns[Int(now / turnLength) % turns.count]
     }
 }

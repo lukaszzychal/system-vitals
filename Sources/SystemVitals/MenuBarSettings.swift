@@ -23,19 +23,30 @@ struct MenuBarSettingsRows: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            ForEach(metrics, id: \.self) { metric in
-                HStack {
-                    Text(Self.name(metric))
-                    Spacer()
-                    Picker(Self.name(metric), selection: $model.menuBarLayout[metric]) {
-                        Text("Zawsze").tag(MenuBarLayout.Visibility.always)
-                        Text("Przy alercie").tag(MenuBarLayout.Visibility.onAlert)
-                        Text("Ukryte").tag(MenuBarLayout.Visibility.hidden)
+            HStack {
+                Text("Pokazuj")
+                Spacer()
+                Picker("Pokazuj", selection: $model.barMode) {
+                    ForEach(BarMode.allCases, id: \.self) { Text(Self.name($0)).tag($0) }
+                }
+                .labelsHidden()
+                .fixedSize()
+            }
+            Text(Self.explanation(model.barMode))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 4) {
+                ForEach(Array(stride(from: 0, to: metrics.count, by: 2)), id: \.self) { start in
+                    GridRow {
+                        ForEach(metrics[start..<min(start + 2, metrics.count)], id: \.self) { metric in
+                            Toggle(Self.name(metric), isOn: $model.menuBarLayout[metric])
+                        }
                     }
-                    .labelsHidden()
-                    .fixedSize()
                 }
             }
+            // Alerts decide there, not the choice of values.
+            .disabled(model.barMode == .alertsOnly)
             HStack {
                 Text("Etykiety")
                 Spacer()
@@ -47,7 +58,6 @@ struct MenuBarSettingsRows: View {
                 .labelsHidden()
                 .fixedSize()
             }
-            Toggle("Zmniejszaj, gdy brakuje miejsca", isOn: $model.fitsMenuBar)
         }
         .controlSize(.small)
     }
@@ -57,13 +67,31 @@ struct MenuBarSettingsRows: View {
         Metric.allCases.filter { $0 != .battery || model.reading?.battery != nil }
     }
 
+    private static func name(_ mode: BarMode) -> String {
+        switch mode {
+        case .fixed: "Zawsze wszystkie"
+        case .alertsOnly: "Tylko alerty"
+        case .important: "Dopasuj: najważniejsze"
+        case .rotating: "Dopasuj: na przemian"
+        }
+    }
+
+    private static func explanation(_ mode: BarMode) -> String {
+        switch mode {
+        case .fixed: "Stała szerokość. Gdy brakuje miejsca, macOS może schować całość."
+        case .alertsOnly: "Sama ikona, a przy alercie wartość, której dotyczy."
+        case .important: "Gdy brakuje miejsca, zostają najważniejsze: najpierw te z alertem, potem RAM i bateria."
+        case .rotating: "Gdy brakuje miejsca, wartości zmieniają się co 4 sekundy."
+        }
+    }
+
     private static func name(_ metric: Metric) -> String {
         switch metric {
         case .cpu: "CPU"
         case .memory: "RAM"
         case .temperature: "Temperatura"
         case .battery: "Bateria"
-        case .disk: "Wolne miejsce na dysku"
+        case .disk: "Wolny dysk"
         }
     }
 }

@@ -75,4 +75,23 @@ struct BarFittingTests {
         #expect(BarFitting.kept(all, dropping: 3, levels: [.temperature: .warning]) == [.temperature])
         #expect(BarFitting.kept(all, dropping: 9, levels: [:]).isEmpty)
     }
+
+    @Test("in turns: every value gets the same time in the room that is left")
+    func rotation() {
+        let all: [Metric] = [.cpu, .memory, .temperature]
+
+        #expect(BarFitting.turns(all, dropping: 0) == [all])
+        #expect(
+            BarFitting.turns(all, dropping: 1) == [[.cpu, .memory], [.cpu, .temperature], [.memory, .temperature]])
+        #expect(BarFitting.turns(all, dropping: 2) == [[.cpu], [.memory], [.temperature]])
+        #expect(BarFitting.turns(all, dropping: 3) == [[]])
+        #expect(BarFitting.turns([], dropping: 0) == [[]])
+    }
+
+    @Test("a turn lasts four seconds, then the next one comes")
+    func turnTiming() {
+        let turns: [[Metric]] = [[.cpu], [.memory]]
+
+        #expect([0, 3.9, 4, 8].map { BarFitting.turn(of: turns, now: $0) } == [[.cpu], [.cpu], [.memory], [.cpu]])
+    }
 }
