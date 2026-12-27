@@ -37,9 +37,11 @@ final class AlertNotifier: NSObject, UNUserNotificationCenterDelegate, @unchecke
         guard !asked else { return }
         asked = true
         center?.delegate = self
-        center?.requestAuthorization(options: [.alert, .sound]) { [weak self] _, error in
+        // Bound to the main actor here: Swift 6.1 (CI) refuses to send a weak `self` from the callback.
+        let refresh: @MainActor @Sendable () -> Void = { [weak self] in self?.refreshPermission() }
+        center?.requestAuthorization(options: [.alert, .sound]) { _, error in
             if let error { NSLog("System Vitals: notification permission: \(error.localizedDescription)") }
-            Task { @MainActor in self?.refreshPermission() }
+            Task { @MainActor in refresh() }
         }
     }
 
