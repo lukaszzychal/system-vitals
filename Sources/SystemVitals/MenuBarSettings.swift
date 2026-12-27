@@ -47,6 +47,7 @@ struct MenuBarSettingsRows: View {
                 .labelsHidden()
                 .fixedSize()
             }
+            Toggle("Zmniejszaj, gdy brakuje miejsca", isOn: $model.fitsMenuBar)
         }
         .controlSize(.small)
     }

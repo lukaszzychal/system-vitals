@@ -19,7 +19,9 @@ enum MenuBarTitle {
     ) -> NSAttributedString {
         // Nothing to show now ("only on alert"): the app's icon stays, so the panel can still be opened.
         guard !segments.isEmpty else {
-            return symbol("gauge.with.dots.needle.33percent", description: "System Vitals") ?? text("SV")
+            let worst = levels.values.max().flatMap(AlertStyle.nsColor)
+            return symbol("gauge.with.dots.needle.33percent", description: "System Vitals", color: worst)
+                ?? text("SV", color: worst)
         }
         let title = NSMutableAttributedString()
         for (index, segment) in segments.enumerated() {
@@ -66,13 +68,16 @@ enum MenuBarTitle {
         return symbol(name, description: MenuBarLabel.word(segment.metric))
     }
 
-    private static func symbol(_ name: String, description: String, scale: CGFloat = 1) -> NSAttributedString? {
-        let configuration = NSImage.SymbolConfiguration(pointSize: NSFont.systemFontSize * scale, weight: .regular)
+    private static func symbol(_ name: String, description: String, scale: CGFloat = 1, color: NSColor? = nil)
+        -> NSAttributedString?
+    {
+        var configuration = NSImage.SymbolConfiguration(pointSize: NSFont.systemFontSize * scale, weight: .regular)
+        if let color { configuration = configuration.applying(.init(paletteColors: [color])) }
         guard
             let image = NSImage(systemSymbolName: name, accessibilityDescription: description)?
                 .withSymbolConfiguration(configuration)
         else { return nil }
-        image.isTemplate = true  // follows the menu bar's light or dark text colour
+        image.isTemplate = color == nil  // follows the menu bar's light or dark text colour
         let attachment = NSTextAttachment()
         attachment.image = image
         // Centre the symbol on the digits instead of sitting it on the baseline.

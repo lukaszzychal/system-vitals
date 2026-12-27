@@ -57,7 +57,9 @@ enum Glossary {
 
     static let menuBar =
         "Wybierz, co widać w pasku menu. „Przy alercie” pokazuje wartość tylko wtedy, gdy dotyczy jej alert. "
-        + "Gdy nie ma nic do pokazania, zostaje mała ikona, żeby dało się otworzyć ten panel. Systemową ikonę "
+        + "Gdy nie ma nic do pokazania, zostaje mała ikona, żeby dało się otworzyć ten panel. Gdy menu programu "
+        + "nie zostawia miejsca, macOS chowa całą ikonę. „Zmniejszaj” temu zapobiega: znikają kolejne wartości, "
+        + "a na końcu zostaje sama ikona; pełny widok wraca, gdy jest miejsce. Wyłączone: zawsze pełna szerokość. Systemową ikonę "
         + "baterii ukryjesz w Ustawieniach systemowych, w części o pasku menu."
 
     static let apps =
