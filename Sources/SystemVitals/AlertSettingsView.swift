@@ -39,6 +39,12 @@ struct AlertSettingsView: View {
                         PercentRow(
                             title: "Krytyczne przy", share: batteryLeft(\.battery.critical, 0.9), range: 0.05...0.5)
                     }
+                    Toggle(isOn: $model.alertSettings.batteryWearNotices) {
+                        Text("Zużycie baterii")
+                        Text(
+                            "Jedno powiadomienie, gdy kondycja spadnie poniżej 80% i 70% albo gdy skończy się limit cykli."
+                        )
+                    }
                 }
                 rule(.disk, "Dysk", "Zajęta część dysku systemowego (\(diskText)).") {
                     PercentRow(

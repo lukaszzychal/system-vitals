@@ -52,6 +52,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
             Task { @MainActor in self?.model.reading = reading }
         }
         notifier.onClick = { [weak self] in self?.showPanel() }
+        notifier.onPermission = { [weak self] in self?.model.notificationsAllowed = $0 }
         model.openAlertSettings = { [weak self] in self?.showAlertSettings() }
         // Development and screenshots: open the window straight away.
         // A development copy must not point the browsers at its own build.
@@ -194,6 +195,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
 
     private func showPanel() {
         guard let button = item?.button, !popover.isShown else { return }
+        notifier.refreshPermission()  // may have changed in System Settings
         panelHost.rootView = AnyView(VitalsPanel(model: model))
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
         popover.contentViewController?.view.window?.makeKey()

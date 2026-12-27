@@ -20,11 +20,12 @@ The interface is in Polish. The images come from the app's real views with made-
 (`scripts/render-screenshots.sh`).
 
 **Works today:** CPU (all cores, E/P clusters, per-core bars), memory (used, available, compressed,
-pressure, swap), temperatures (chip, battery, thermal state), battery (level,
-time left, health, cycles, and which apps used the most CPU since unplugging, as an estimate), free disk space, app list with search, sorting, process roles,
-quit and force quit, info bubbles with definitions, text or icon labels in the menu bar, threshold alerts
-(memory pressure, swap, CPU, heat, low battery, low disk space, and per app: memory, CPU, memory growth) with a duration, hysteresis and
-macOS notifications; values under an alert turn orange or red in the menu bar.
+pressure, swap), temperatures (chip, battery, thermal state), battery (level, time left, health and cycles
+with a colour and an explanation, one notification when it gets worn, and which apps used the most CPU since
+unplugging, as an estimate), free disk space, app list with search, sorting, process roles, quit and force
+quit, info bubbles with definitions, text or icon labels in the menu bar, threshold alerts (memory pressure,
+swap, CPU, heat, low battery, low disk space, and per app: memory, CPU, memory growth) with a duration,
+hysteresis and macOS notifications; values under an alert turn orange or red in the menu bar.
 Menu bar: choose from CPU, RAM, temperature, battery and free disk space, and how they are shown (panel, "Pasek
 menu"): all of them; only values under an alert; or a compact form with one to four values at a time, either the
 most needed ones or all in turns every 4 seconds. When macOS hides the item for lack of room it shows fewer

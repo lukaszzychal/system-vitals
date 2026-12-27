@@ -195,8 +195,20 @@ private struct BatterySection: View {
         VStack(alignment: .leading, spacing: 6) {
             MetricRow(
                 title: "Bateria", value: percent(battery.charge), share: battery.charge, info: Glossary.battery)
-            detail(battery.powerDescription)
-            if !wear.isEmpty { detail(wear) }
+            detail(
+                [battery.powerDescription, temperature.map { "temperatura \(degrees($0))" }]
+                    .compactMap { $0 }.joined(separator: " · "))
+            if let level = battery.healthLevel {
+                WearRow(
+                    level: level,
+                    text: "Kondycja \(percent(battery.health)): \(healthWord(level))", info: Glossary.batteryHealth)
+            }
+            if let cycles = battery.cycleCount {
+                WearRow(
+                    level: battery.cycleLevel,
+                    text: "Cykle: \(cycles)" + (battery.designCycleCount.map { " z \($0)" } ?? ""),
+                    info: Glossary.batteryCycles)
+            }
             if !consumers.isEmpty {
                 HStack(spacing: 4) {
                     detail("Najwięcej zużywają: \(text(consumers.prefix(2)))").lineLimit(1)
@@ -207,16 +219,44 @@ private struct BatterySection: View {
         }
     }
 
-    private var wear: String {
-        [
-            battery.health.map { "Kondycja \(percent($0))" }, battery.cycleCount.map { "cykle: \($0)" },
-            temperature.map { "temperatura \(degrees($0))" },
-        ]
-        .compactMap { $0 }.joined(separator: " · ")
+    private func healthWord(_ level: WearLevel) -> String {
+        if battery.needsService { return "macOS zaleca serwis" }
+        return switch level {
+        case .good: "dobra"
+        case .watch: "blisko progu zużycia"
+        case .worn: "zużyta, rozważ wymianę"
+        case .critical: "do wymiany"
+        }
     }
 
     private func text(_ apps: ArraySlice<BatteryConsumers.App>) -> String {
         apps.map { "\($0.name) ≈\(percent($0.share))" }.joined(separator: " · ")
+    }
+}
+
+/// A coloured dot, a text that says the same in words, and what it means behind the "i".
+private struct WearRow: View {
+    let level: WearLevel?
+    let text: String
+    let info: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Circle().fill(color).frame(width: 8, height: 8)
+            Text(text).monospacedDigit()
+            InfoButton(text: info)
+        }
+        .font(.caption)
+    }
+
+    private var color: Color {
+        switch level {
+        case .good: .green
+        case .watch: .yellow
+        case .worn: .orange
+        case .critical: .red
+        case nil: .gray
+        }
     }
 }
 

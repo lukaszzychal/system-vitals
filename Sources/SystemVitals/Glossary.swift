@@ -42,8 +42,23 @@ enum Glossary {
 
     static let battery =
         "Bateria: poziom taki sam jak w macOS. Podłączony Mac nie zawsze ładuje: macOS często zatrzymuje poziom "
-        + "na 80%, żeby oszczędzać baterię. Kondycja to dzisiejsza pojemność w porównaniu z fabryczną; poniżej 80% "
-        + "Apple zaleca rozważyć wymianę. Cykl to zużycie łącznie 100% pojemności, także w kilku częściach."
+        + "na 80%, żeby oszczędzać baterię. Na co dzień najłagodniej jest trzymać poziom mniej więcej między 20 "
+        + "a 80%. Bez zasilacza alert przypomni o ładowaniu przy progu z ustawień alertów (domyślnie 20 i 10%)."
+
+    static let batteryHealth =
+        "Kondycja: ile energii mieści bateria dziś w porównaniu z nową. 82% znaczy, że w pełni naładowana trzyma "
+        + "o około 18% krócej. Spada od cykli, ale też od wieku, ciepła i długiego trzymania na 100%, więc może być "
+        + "niska mimo małej liczby cykli. Apple projektuje baterie tak, by po limicie cykli miały do 80% pojemności.\n"
+        + "• zielona: od 85%;\n• żółta: 80–84%;\n• pomarańczowa: 70–79%;\n"
+        + "• czerwona: poniżej 70% (nasz próg) albo gdy sam macOS zaleca serwis.\n"
+        + "Pomaga chłodne miejsce i limit ładowania do 80%. Utraconej pojemności nie da się odzyskać."
+
+    static let batteryCycles =
+        "Cykl: zużycie łącznie 100% pojemności, także na raty. Dwa dni po 50% to jeden cykl, a podłączenie zasilacza "
+        + "samo cyklu nie dodaje. Druga liczba to limit, na jaki Apple zaprojektowało baterię tego Maca.\n"
+        + "• zielona: poniżej 80% limitu;\n• żółta: od 80% limitu;\n• pomarańczowa: limit osiągnięty.\n"
+        + "Po limicie bateria dalej działa, tylko krócej. Dlatego cykle nie mają czerwonego: o stanie baterii mówi "
+        + "kondycja."
 
     static let batteryConsumers =
         "Aplikacje, które od odłączenia zasilacza najwięcej używały procesora, i ich udział w pracy wszystkich "

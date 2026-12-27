@@ -10,17 +10,20 @@ public struct AlertSettings: Equatable, Sendable, Codable {
     public var mutedApps: [String: String]
     /// Put a browser's idle tabs to sleep while its memory alert is on (needs the browser extension).
     public var tabAutoSleep: TabAutoSleepSettings
+    /// Say once when the battery gets worn.
+    public var batteryWearNotices: Bool
 
     public static let defaults = AlertSettings(rules: .defaults, disabled: [], mutedApps: [:])
 
     public init(
         rules: AlertRules, disabled: Set<AlertMetric>, mutedApps: [String: String],
-        tabAutoSleep: TabAutoSleepSettings = .defaults
+        tabAutoSleep: TabAutoSleepSettings = .defaults, batteryWearNotices: Bool = true
     ) {
         self.rules = rules
         self.disabled = disabled
         self.mutedApps = mutedApps
         self.tabAutoSleep = tabAutoSleep
+        self.batteryWearNotices = batteryWearNotices
     }
 
     public static func load(from data: Data?) -> AlertSettings {
@@ -38,6 +41,7 @@ public struct AlertSettings: Equatable, Sendable, Codable {
         disabled = Set(names.compactMap(AlertMetric.init(rawValue:)))
         mutedApps = (try? container.decodeIfPresent([String: String].self, forKey: .mutedApps)) ?? [:]
         tabAutoSleep = (try? container.decodeIfPresent(TabAutoSleepSettings.self, forKey: .tabAutoSleep)) ?? .defaults
+        batteryWearNotices = (try? container.decodeIfPresent(Bool.self, forKey: .batteryWearNotices)) ?? true
     }
 
     /// Critical never below warning, durations never negative.

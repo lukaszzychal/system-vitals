@@ -26,6 +26,13 @@ struct AlertsSection: View {
                     .font(.caption)
             }
             .font(.callout.weight(.medium))
+            if model.notificationsEnabled, model.notificationsAllowed == false {
+                HStack(spacing: 4) {
+                    Text("macOS blokuje powiadomienia.").foregroundStyle(.secondary)
+                    Button("Włącz w Ustawieniach…") { AlertNotifier.openSettings() }.buttonStyle(.link)
+                }
+                .font(.caption)
+            }
             if model.alerts.isEmpty {
                 Text("Brak: wszystko w normie.")
                     .font(.caption)

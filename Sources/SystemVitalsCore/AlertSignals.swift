@@ -115,11 +115,17 @@ public enum AlertSignals {
         }
         // No signal on mains power: plugging in clears the alert at once.
         if let battery = inputs.battery, !battery.isPluggedIn {
-            let time = battery.minutesRemaining.map { "Zostało około \(BatteryStatus.duration(minutes: $0)). " } ?? ""
+            let used = Double(100 - battery.percent) / 100
+            let isCritical = rules.battery.critical.map { used >= $0 } ?? false
+            let time =
+                battery.minutesRemaining.map { "Zostało około \(BatteryStatus.duration(minutes: $0)) pracy. " } ?? ""
             signals.append(
                 AlertSignal(
-                    id: "battery", metric: .battery, value: Double(100 - battery.percent) / 100, rule: rules.battery,
-                    summary: "Niski poziom baterii: \(battery.percent)%", detail: time + "Podłącz zasilacz."))
+                    id: "battery", metric: .battery, value: used, rule: rules.battery,
+                    summary: "Bateria \(battery.percent)%: podłącz zasilacz" + (isCritical ? " teraz" : ""),
+                    detail: time
+                        + (isCritical
+                            ? "Bez zasilania Mac wkrótce się uśpi." : "Najlepiej ładować od około 20%.")))
         }
         if let disk = inputs.disk {
             signals.append(

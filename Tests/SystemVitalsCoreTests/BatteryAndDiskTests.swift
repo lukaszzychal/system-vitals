@@ -53,9 +53,13 @@ struct BatteryAlertTests {
         let known = try #require(AlertSignals.make(inputs(battery: battery(0.15, minutes: 45))).first)
         let unknown = try #require(AlertSignals.make(inputs(battery: battery(0.15))).first)
 
-        #expect(known.summary == "Niski poziom baterii: 15%")
-        #expect(known.detail == "Zostało około 45 min. Podłącz zasilacz.")
-        #expect(unknown.detail == "Podłącz zasilacz.")
+        #expect(known.summary == "Bateria 15%: podłącz zasilacz")
+        #expect(known.detail == "Zostało około 45 min pracy. Najlepiej ładować od około 20%.")
+        #expect(unknown.detail == "Najlepiej ładować od około 20%.")
+
+        let critical = try #require(AlertSignals.make(inputs(battery: battery(0.08, minutes: 12))).first)
+        #expect(critical.summary == "Bateria 8%: podłącz zasilacz teraz")
+        #expect(critical.detail == "Zostało około 12 min pracy. Bez zasilania Mac wkrótce się uśpi.")
     }
 
     @Test("a Mac without a battery has no battery alert")

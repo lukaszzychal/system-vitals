@@ -51,6 +51,9 @@ final class VitalsModel {
         didSet { UserDefaults.standard.set(notificationsEnabled, forKey: Self.notificationsKey) }
     }
 
+    /// Whether macOS lets the app show banners; `nil` until it answers.
+    var notificationsAllowed: Bool?
+
     var labelStyle: LabelStyle {
         didSet { UserDefaults.standard.set(labelStyle.rawValue, forKey: Self.labelStyleKey) }
     }
