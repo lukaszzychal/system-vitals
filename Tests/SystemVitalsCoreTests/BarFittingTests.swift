@@ -94,4 +94,23 @@ struct BarFittingTests {
 
         #expect([0, 3.9, 4, 8].map { BarFitting.turn(of: turns, now: $0) } == [[.cpu], [.cpu], [.memory], [.cpu]])
     }
+
+    @Test(
+        "the compact modes never take more room than the chosen number of values",
+        arguments: [
+            (BarMode.fixed, 5), (.alertsOnly, 5), (.important, 2), (.rotating, 2),
+        ])
+    func compactModes(mode: BarMode, expected: Int) {
+        #expect(BarFitting.visibleCount(of: 5, mode: mode, limit: 2) == expected)
+        #expect(BarFitting.visibleCount(of: 1, mode: mode, limit: 2) == 1)
+        #expect(BarFitting.visibleCount(of: 0, mode: mode, limit: 2) == 0)
+    }
+
+    @Test("with room for one value, a critical alert goes before a warning")
+    func worstFirst() {
+        let levels: [Metric: AlertLevel] = [.memory: .warning, .disk: .critical]
+
+        #expect(BarFitting.kept(Metric.allCases, dropping: 4, levels: levels) == [.disk])
+        #expect(BarFitting.kept(Metric.allCases, dropping: 3, levels: levels) == [.memory, .disk])
+    }
 }

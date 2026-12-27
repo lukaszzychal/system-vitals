@@ -50,10 +50,22 @@ public struct BarFitting: Sendable {
 
     public static func kept(_ metrics: [Metric], dropping count: Int, levels: [Metric: AlertLevel]) -> [Metric] {
         let ranked = priority.filter(metrics.contains)
-        let alerted = ranked.filter { (levels[$0] ?? .normal) > .normal }
-        let calm = ranked.filter { !alerted.contains($0) }
-        let kept = (alerted + calm).prefix(max(metrics.count - count, 0))
+        func level(_ metric: Metric) -> AlertLevel { levels[metric] ?? .normal }
+        // Worst alert first; `ranked` decides between equals.
+        let ordered = [AlertLevel.critical, .warning, .normal].flatMap { wanted in
+            ranked.filter { level($0) == wanted }
+        }
+        let kept = ordered.prefix(max(metrics.count - count, 0))
         return metrics.filter(kept.contains)
+    }
+
+    /// The compact modes are narrow at all times: macOS makes room for a wide item by hiding other apps' items
+    /// and tells nobody, so waiting for a lack of room would crowd them out.
+    public static func visibleCount(of count: Int, mode: BarMode, limit: Int) -> Int {
+        switch mode {
+        case .fixed, .alertsOnly: count
+        case .important, .rotating: min(count, limit)
+        }
     }
 
     private static let turnLength: Double = 4

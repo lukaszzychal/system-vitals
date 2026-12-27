@@ -1,15 +1,15 @@
 /// How the menu bar item behaves. Raw values are stored in the user defaults: keep them stable.
 public enum BarMode: String, CaseIterable, Sendable {
-    /// All chosen values, always; macOS may hide the item when there is no room.
+    /// All chosen values.
     case fixed
     /// Only values under an alert, otherwise just the icon.
     case alertsOnly
-    /// All chosen values; without room only the most needed ones.
+    /// A set number of values: the most needed ones now.
     case important
-    /// All chosen values; without room they take turns.
+    /// A set number of values at a time, all of them in turns.
     case rotating
 
-    public static let `default` = BarMode.important
+    public static let `default` = BarMode.fixed
 }
 
 /// Which values the menu bar shows, chosen in the panel.

@@ -36,6 +36,15 @@ struct MenuBarSettingsRows: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if model.barMode == .important || model.barMode == .rotating {
+                Stepper(value: $model.barValueLimit, in: VitalsModel.barValueLimits) {
+                    HStack {
+                        Text("Ile wartości naraz")
+                        Spacer()
+                        Text("\(model.barValueLimit)").monospacedDigit()
+                    }
+                }
+            }
             Grid(alignment: .leading, horizontalSpacing: 24, verticalSpacing: 4) {
                 ForEach(Array(stride(from: 0, to: metrics.count, by: 2)), id: \.self) { start in
                     GridRow {
@@ -69,19 +78,19 @@ struct MenuBarSettingsRows: View {
 
     private static func name(_ mode: BarMode) -> String {
         switch mode {
-        case .fixed: "Zawsze wszystkie"
+        case .fixed: "Wszystkie"
         case .alertsOnly: "Tylko alerty"
-        case .important: "Dopasuj: najważniejsze"
-        case .rotating: "Dopasuj: na przemian"
+        case .important: "Najważniejsze"
+        case .rotating: "Na przemian"
         }
     }
 
     private static func explanation(_ mode: BarMode) -> String {
         switch mode {
-        case .fixed: "Stała szerokość. Gdy brakuje miejsca, macOS może schować całość."
+        case .fixed: "Wszystkie zaznaczone wartości. Szeroki element może wypchnąć z paska inne ikony."
         case .alertsOnly: "Sama ikona, a przy alercie wartość, której dotyczy."
-        case .important: "Gdy brakuje miejsca, zostają najważniejsze: najpierw te z alertem, potem RAM i bateria."
-        case .rotating: "Gdy brakuje miejsca, wartości zmieniają się co 4 sekundy."
+        case .important: "Najpierw wartości z alertem, potem RAM i bateria. Zostawia miejsce innym ikonom."
+        case .rotating: "Zaznaczone wartości zmieniają się co 4 sekundy. Zostawia miejsce innym ikonom."
         }
     }
 

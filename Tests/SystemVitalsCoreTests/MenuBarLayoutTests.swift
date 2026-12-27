@@ -43,6 +43,11 @@ struct MenuBarLayoutTests {
         #expect(!odd[.battery])
     }
 
+    @Test("the default mode shows everything")
+    func defaultMode() {
+        #expect(BarMode.default == .fixed)
+    }
+
     @Test("modes are stored by stable raw values")
     func modeRawValues() {
         #expect(BarMode.allCases.map(\.rawValue) == ["fixed", "alertsOnly", "important", "rotating"])

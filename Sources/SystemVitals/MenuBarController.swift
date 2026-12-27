@@ -97,19 +97,19 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
             MenuBarTitle.attributed(
                 MenuBarLabel.segments(for: snapshot, metrics: metrics), style: model.labelStyle, levels: levels)
         }
-        var metrics = chosen
+        let metrics: [Metric]
         var length = NSStatusItem.variableLength
-        switch model.barMode {
-        case .fixed: break
-        case .alertsOnly, .important:
-            metrics = BarFitting.kept(chosen, dropping: fitting.dropped, levels: levels)
-        case .rotating:
-            let turns = BarFitting.turns(chosen, dropping: fitting.dropped)
+        let compact = chosen.count - barValueCount(chosen)
+        let dropped = compact + fitting.dropped
+        if model.barMode == .rotating {
+            let turns = BarFitting.turns(chosen, dropping: dropped)
             metrics = BarFitting.turn(of: turns, now: ProcessInfo.processInfo.systemUptime)
             // As wide as the widest turn, so the item neither jumps nor stops fitting halfway round.
             if turns.count > 1 {
                 length = (turns.map { title($0).size().width }.max() ?? 0).rounded(.up) + Self.titlePadding
             }
+        } else {
+            metrics = BarFitting.kept(chosen, dropping: dropped, levels: levels)
         }
         if item?.length != length { item?.length = length }
         button.attributedTitle = title(metrics)
@@ -117,6 +117,10 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
         let label = metrics.isEmpty ? "System Vitals" : MenuBarLabel.text(for: snapshot, metrics: metrics)
         button.setAccessibilityLabel(label + alerts)
         if !isItemVisible || fitting.isWaiting, fitCheck == nil { scheduleFitCheck() }
+    }
+
+    private func barValueCount(_ chosen: [Metric]) -> Int {
+        BarFitting.visibleCount(of: chosen.count, mode: model.barMode, limit: model.barValueLimit)
     }
 
     /// False while macOS hides the item; it reports a change after about half a second.
@@ -140,7 +144,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
 
     private func observeBarSettings() {
         withObservationTracking {
-            _ = (model.menuBarLayout, model.labelStyle, model.barMode)
+            _ = (model.menuBarLayout, model.labelStyle, model.barMode, model.barValueLimit)
         } onChange: { [weak self] in
             Task { @MainActor in
                 self?.roomChanged()
@@ -170,12 +174,12 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
             guard !Task.isCancelled, let self else { return }
             fitCheck = nil
             // Under an open panel the item must not change its width: the panel would move with it.
-            guard model.barMode != .fixed, !popover.isShown else { return }
+            guard !popover.isShown else { return }
             let before = fitting.dropped
-            let values = model.menuBarLayout.metrics(
-                mode: model.barMode, levels: AlertLevel.byBarValue(model.alerts)
-            ).count
-            fitting.settled(isVisible: isItemVisible, values: values, now: ProcessInfo.processInfo.systemUptime)
+            let chosen = model.menuBarLayout.metrics(
+                mode: model.barMode, levels: AlertLevel.byBarValue(model.alerts))
+            fitting.settled(
+                isVisible: isItemVisible, values: barValueCount(chosen), now: ProcessInfo.processInfo.systemUptime)
             if fitting.dropped != before { updateButton() }
         }
     }
