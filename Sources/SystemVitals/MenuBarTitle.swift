@@ -12,6 +12,10 @@ enum MenuBarTitle {
     static func attributed(
         _ segments: [LabelSegment], style: LabelStyle, levels: [Metric: AlertLevel] = [:]
     ) -> NSAttributedString {
+        // Nothing to show now ("only on alert"): the app's icon stays, so the panel can still be opened.
+        guard !segments.isEmpty else {
+            return symbol("gauge.with.dots.needle.33percent", description: "System Vitals") ?? text("SV")
+        }
         let title = NSMutableAttributedString()
         for (index, segment) in segments.enumerated() {
             let color = levels[segment.metric].flatMap(AlertStyle.nsColor)
@@ -21,8 +25,11 @@ enum MenuBarTitle {
                 let word = MenuBarLabel.word(segment.metric)
                 if !word.isEmpty { title.append(text("\(word) ")) }
                 title.append(text(padded(segment.value), color: color))
+                if segment.isPluggedIn, let bolt = symbol("bolt.fill", description: "zasilacz", scale: 0.75) {
+                    title.append(bolt)
+                }
             case .icons:
-                if let icon = icon(for: segment.metric) {
+                if let icon = icon(for: segment) {
                     title.append(icon)
                     title.append(text(" "))
                 }
@@ -42,16 +49,22 @@ enum MenuBarTitle {
         return NSAttributedString(string: string, attributes: attributes)
     }
 
-    private static func icon(for metric: Metric) -> NSAttributedString? {
+    private static func icon(for segment: LabelSegment) -> NSAttributedString? {
         let name =
-            switch metric {
+            switch segment.metric {
             case .cpu: "cpu"
             case .memory: "memorychip"
             case .temperature: "thermometer.medium"
+            case .battery: segment.batterySymbol ?? "battery.0percent"
+            case .disk: "internaldrive"
             }
-        let configuration = NSImage.SymbolConfiguration(pointSize: NSFont.systemFontSize, weight: .regular)
+        return symbol(name, description: MenuBarLabel.word(segment.metric))
+    }
+
+    private static func symbol(_ name: String, description: String, scale: CGFloat = 1) -> NSAttributedString? {
+        let configuration = NSImage.SymbolConfiguration(pointSize: NSFont.systemFontSize * scale, weight: .regular)
         guard
-            let image = NSImage(systemSymbolName: name, accessibilityDescription: MenuBarLabel.word(metric))?
+            let image = NSImage(systemSymbolName: name, accessibilityDescription: description)?
                 .withSymbolConfiguration(configuration)
         else { return nil }
         image.isTemplate = true  // follows the menu bar's light or dark text colour

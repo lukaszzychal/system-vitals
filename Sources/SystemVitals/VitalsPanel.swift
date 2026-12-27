@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 import SystemVitalsCore
 
-/// The panel under the menu bar item: CPU, memory and temperatures in detail, plus settings.
+/// The panel under the menu bar item: CPU, memory, temperatures, battery and disk in detail, plus settings.
 struct VitalsPanel: View {
     @Bindable var model: VitalsModel
 
@@ -10,6 +10,17 @@ struct VitalsPanel: View {
     private static var maxHeight: CGFloat { (NSScreen.main?.visibleFrame.height ?? 900) - 24 }
 
     var body: some View {
+        FittingPanel(maxHeight: Self.maxHeight) {
+            sections
+                .padding(16)
+                .frame(width: 380, alignment: .leading)
+        }
+        .frame(width: 380)
+        // Opaque: on macOS 26 the glass popover lets a bright wallpaper wash out the grey details.
+        .background(Color(nsColor: .windowBackgroundColor))
+    }
+
+    private var sections: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text("System Vitals")
                 .font(.headline)
@@ -19,6 +30,11 @@ struct VitalsPanel: View {
                 CPUSection(load: reading.cpu)
                 MemorySection(memory: reading.memory, pressure: reading.pressure, swap: reading.swap)
                 TemperatureSection(summary: reading.temperatures, thermalState: reading.thermalState)
+                if let battery = reading.battery {
+                    BatterySection(
+                        battery: battery, temperature: reading.temperatures?.battery, consumers: model.batteryConsumers)
+                }
+                if let disk = reading.disk { DiskSection(disk: disk) }
                 Divider()
                 AppListSection(model: model)
             } else {
@@ -33,22 +49,17 @@ struct VitalsPanel: View {
                     Label("Historia i wykresy…", systemImage: "chart.xyaxis.line")
                 }
             }
-            Picker("Etykiety w pasku", selection: $model.labelStyle) {
-                Text("Tekst").tag(LabelStyle.text)
-                Text("Ikony").tag(LabelStyle.icons)
+            MenuBarSettings(model: model)
+            HStack(alignment: .firstTextBaseline) {
+                LoginItemToggle(model: model)
+                Spacer()
+                Button("Zakończ") {
+                    NSApplication.shared.terminate(nil)
+                }
+                .keyboardShortcut("q")
+                .help("Zakończ System Vitals")
             }
-            .pickerStyle(.segmented)
-            LoginItemToggle(model: model)
-            Button("Zakończ System Vitals") {
-                NSApplication.shared.terminate(nil)
-            }
-            .keyboardShortcut("q")
         }
-        .padding(16)
-        .frame(width: 380, alignment: .leading)
-        .frame(maxHeight: Self.maxHeight)
-        // Opaque: on macOS 26 the glass popover lets a bright wallpaper wash out the grey details.
-        .background(Color(nsColor: .windowBackgroundColor))
     }
 }
 
@@ -157,9 +168,6 @@ private struct TemperatureSection: View {
                 Text(degrees(summary?.headline)).monospacedDigit()
             }
             .font(.callout.weight(.medium))
-            if let battery = summary?.battery {
-                detail("Bateria: \(degrees(battery))")
-            }
             HStack(spacing: 4) {
                 detail("Stan termiczny systemu: \(thermalName)")
                 InfoButton(text: Glossary.thermalState)
@@ -175,6 +183,59 @@ private struct TemperatureSection: View {
         case .critical: "krytyczny"
         @unknown default: "—"
         }
+    }
+}
+
+private struct BatterySection: View {
+    let battery: BatteryStatus
+    let temperature: Double?
+    let consumers: [BatteryConsumers.App]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            MetricRow(
+                title: "Bateria", value: percent(battery.charge), share: battery.charge, info: Glossary.battery)
+            detail(battery.powerDescription)
+            if !wear.isEmpty { detail(wear) }
+            if !consumers.isEmpty {
+                HStack(spacing: 4) {
+                    detail("Najwięcej zużywają: \(text(consumers.prefix(2)))").lineLimit(1)
+                    InfoButton(text: Glossary.batteryConsumers)
+                }
+                .help(text(consumers[...]))
+            }
+        }
+    }
+
+    private var wear: String {
+        [
+            battery.health.map { "Kondycja \(percent($0))" }, battery.cycleCount.map { "cykle: \($0)" },
+            temperature.map { "temperatura \(degrees($0))" },
+        ]
+        .compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private func text(_ apps: ArraySlice<BatteryConsumers.App>) -> String {
+        apps.map { "\($0.name) ≈\(percent($0.share))" }.joined(separator: " · ")
+    }
+}
+
+/// One line, without a bar: the free space matters more than the share, and the panel is tall already.
+private struct DiskSection: View {
+    let disk: DiskSpace
+
+    var body: some View {
+        HStack {
+            Text("Dysk")
+            InfoButton(text: Glossary.disk)
+            Spacer()
+            Text("wolne \(size(disk.availableBytes)) z \(size(disk.totalBytes))").monospacedDigit()
+        }
+        .font(.callout.weight(.medium))
+    }
+
+    private func size(_ value: UInt64) -> String {
+        ByteFormat.disk(value, decimalSeparator: Locale.current.decimalSeparator ?? ",")
     }
 }
 

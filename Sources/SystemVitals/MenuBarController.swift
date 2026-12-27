@@ -3,7 +3,7 @@ import Observation
 import SwiftUI
 import SystemVitalsCore
 
-/// Owns the combined menu bar item (CPU · RAM · temperature), the sampler and the panel.
+/// Owns the combined menu bar item (by default CPU · RAM · temperature), the sampler and the panel.
 @MainActor
 final class MenuBarController: NSObject, NSApplicationDelegate {
     private static let autosaveName = "SystemVitals"
@@ -57,7 +57,8 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
             let point = HistoryPoint(reading)
             self?.historyRecorder?.record(point, apps: groups)
             self?.widgetPublisher?.publish(
-                point, apps: groups, totalMemoryBytes: reading.memory?.totalBytes ?? 0, alertCount: alertCount)
+                point, apps: groups, totalMemoryBytes: reading.memory?.totalBytes ?? 0, alertCount: alertCount,
+                pluggedIn: reading.battery?.isPluggedIn)
         }
         if CommandLine.arguments.contains("--open-alert-settings") { showAlertSettings() }
         if CommandLine.arguments.contains("--open-history") { showHistory() }
@@ -74,7 +75,7 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
         }
     }
 
-    /// Redraws the item whenever the snapshot or the label style changes.
+    /// Redraws the item whenever the snapshot, the alerts or the bar settings change.
     private func observeModel() {
         withObservationTracking {
             updateButton()
@@ -86,11 +87,13 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
     private func updateButton() {
         guard let button = item?.button else { return }
         let snapshot = model.snapshot
+        let levels = AlertLevel.byBarValue(model.alerts)
+        let metrics = model.menuBarLayout.metrics(levels: levels)
         button.attributedTitle = MenuBarTitle.attributed(
-            MenuBarLabel.segments(for: snapshot), style: model.labelStyle,
-            levels: AlertLevel.byBarValue(model.alerts))
+            MenuBarLabel.segments(for: snapshot, metrics: metrics), style: model.labelStyle, levels: levels)
         let alerts = model.alerts.isEmpty ? "" : ", alerty: \(model.alerts.count)"
-        button.setAccessibilityLabel(MenuBarLabel.text(for: snapshot) + alerts)
+        let label = metrics.isEmpty ? "System Vitals" : MenuBarLabel.text(for: snapshot, metrics: metrics)
+        button.setAccessibilityLabel(label + alerts)
     }
 
     @objc private func togglePanel() {

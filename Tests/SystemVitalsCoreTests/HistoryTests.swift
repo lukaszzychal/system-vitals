@@ -141,3 +141,18 @@ struct SwapHistoryTests {
         #expect(points.map(\.swapBytes) == [nil, 9e9])
     }
 }
+
+@Suite("Battery in the history")
+struct BatteryHistoryTests {
+    @Test("averages the battery level per bucket and keeps gaps on a Mac without one")
+    func downsamples() {
+        func point(_ time: Double, _ battery: Double?) -> HistoryPoint {
+            HistoryPoint(
+                time: time, cpu: nil, memory: nil, swapBytes: nil, temperature: nil, pressure: nil, battery: battery)
+        }
+        let result = HistorySeries.downsample(
+            [point(1, 0.8), point(2, 0.6), point(11, nil)], from: 0, to: 20, buckets: 2)
+
+        #expect(result.map { $0.battery.map { Int(($0 * 100).rounded()) } } == [70, nil])
+    }
+}

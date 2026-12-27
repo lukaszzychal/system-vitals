@@ -66,9 +66,12 @@ struct VitalsWidgetView: View {
             PressureRow(pressure: MemoryPressure(level: snapshot.pressure))
             HStack {
                 Text("Temp.").font(.caption).foregroundStyle(.secondary)
-                Spacer()
                 Text(snapshot.temperature.map { "\(Int($0.rounded()))°" } ?? "—").font(.caption.bold())
                     .monospacedDigit()
+                Spacer()
+                if let charge = snapshot.battery {
+                    BatteryLabel(charge: charge, pluggedIn: snapshot.pluggedIn ?? false)
+                }
             }
         }
     }
@@ -137,6 +140,23 @@ private struct MeterRow: View {
     }
 }
 
+/// Beside the temperature: a fifth row would not fit the small widget.
+private struct BatteryLabel: View {
+    let charge: Double
+    let pluggedIn: Bool
+
+    var body: some View {
+        let status = BatteryStatus(charge: charge, isPluggedIn: pluggedIn, isCharging: false)
+        HStack(spacing: 3) {
+            Image(systemName: status.symbolName).font(.caption).foregroundStyle(.secondary)
+            Text("\(status.percent)%").font(.caption.bold()).monospacedDigit()
+        }
+        .lineLimit(1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Bateria \(status.percent)%")
+    }
+}
+
 /// Memory pressure as a coloured dot and a word, the same colours as in the panel.
 private struct PressureRow: View {
     let pressure: MemoryPressure
@@ -197,9 +217,9 @@ extension WidgetSnapshot {
         recent: [
             HistoryPoint(
                 time: Date().timeIntervalSince1970, cpu: 0.24, memory: 0.71, swapBytes: 2_000_000_000, temperature: 46,
-                pressure: 0)
+                pressure: 0, battery: 0.8)
         ],
-        apps: [], totalMemoryBytes: 0, alertCount: 0)
+        apps: [], totalMemoryBytes: 0, alertCount: 0, pluggedIn: false)
 }
 
 struct VitalsWidget: Widget {
@@ -208,7 +228,9 @@ struct VitalsWidget: Widget {
             VitalsWidgetView(entry: entry)
         }
         .configurationDisplayName("System Vitals")
-        .description("CPU, pamięć i temperatura; w większym rozmiarze także ostatnia godzina i najcięższe aplikacje.")
+        .description(
+            "CPU, pamięć, temperatura i bateria; w większym rozmiarze także ostatnia godzina i najcięższe aplikacje."
+        )
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

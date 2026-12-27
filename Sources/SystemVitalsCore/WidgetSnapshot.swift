@@ -22,6 +22,9 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     public var temperature: Double?
     /// 0 normal, 1 warning, 2 critical.
     public var pressure: Double?
+    /// Battery level, 0...1; `nil` on a Mac without one and in files from older versions.
+    public var battery: Double?
+    public var pluggedIn: Bool?
     public var totalMemoryBytes: UInt64
     public var cpuTrend: [Double?]
     public var memoryTrend: [Double?]
@@ -32,7 +35,8 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
     public func isStale(now: Double) -> Bool { now - time > Self.staleAfter }
 
     public static func make(
-        now: Double, recent: [HistoryPoint], apps: [AppGroup], totalMemoryBytes: UInt64, alertCount: Int
+        now: Double, recent: [HistoryPoint], apps: [AppGroup], totalMemoryBytes: UInt64, alertCount: Int,
+        pluggedIn: Bool? = nil
     ) -> WidgetSnapshot {
         let latest = recent.max { $0.time < $1.time }
         let from = now - trendSpan
@@ -49,7 +53,8 @@ public struct WidgetSnapshot: Codable, Equatable, Sendable {
             .map { App(name: $0.name, cpu: $0.cpu, memoryBytes: $0.memoryBytes) }
         return WidgetSnapshot(
             time: latest?.time ?? now, cpu: latest?.cpu, memory: latest?.memory, swapBytes: latest?.swapBytes,
-            temperature: latest?.temperature, pressure: latest?.pressure, totalMemoryBytes: totalMemoryBytes,
+            temperature: latest?.temperature, pressure: latest?.pressure, battery: latest?.battery,
+            pluggedIn: pluggedIn, totalMemoryBytes: totalMemoryBytes,
             cpuTrend: trend(\.cpu), memoryTrend: trend(\.memory), topApps: Array(top), alertCount: alertCount)
     }
 }

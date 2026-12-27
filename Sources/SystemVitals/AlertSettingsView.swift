@@ -32,6 +32,20 @@ struct AlertSettingsView: View {
                 rule(.thermal, "Temperatura", "Stan termiczny macOS: wysoki to ostrzeżenie, krytyczny to alarm.") {
                     EmptyView()
                 }
+                if model.reading?.battery != nil {
+                    rule(.battery, "Bateria", "Tylko gdy Mac pracuje bez zasilacza.") {
+                        PercentRow(
+                            title: "Ostrzeżenie przy", share: batteryLeft(\.battery.warning, 0.8), range: 0.05...0.5)
+                        PercentRow(
+                            title: "Krytyczne przy", share: batteryLeft(\.battery.critical, 0.9), range: 0.05...0.5)
+                    }
+                }
+                rule(.disk, "Dysk", "Zajęta część dysku systemowego (\(diskText)).") {
+                    PercentRow(
+                        title: "Ostrzeżenie od", share: threshold(\.disk.warning, 0.9), range: 0.5...0.99, step: 0.01)
+                    PercentRow(
+                        title: "Krytyczne od", share: threshold(\.disk.critical, 0.95), range: 0.5...0.99, step: 0.01)
+                }
             } header: {
                 Text("System")
             }
@@ -163,6 +177,23 @@ struct AlertSettingsView: View {
             model.alertSettings.rules[keyPath: path] = value
             model.alertSettings = model.alertSettings.sanitized()
         }
+    }
+
+    /// Shown as the level left; the rule holds the part used up, because alerts start above a threshold.
+    private func batteryLeft(_ path: WritableKeyPath<AlertRules, Double?>, _ fallback: Double) -> Binding<Double> {
+        let used = threshold(path, fallback)
+        // Rounded: 1 - 0.8 is not exactly 0.2, and the rule compares whole percents.
+        return Binding {
+            ((1 - used.wrappedValue) * 100).rounded() / 100
+        } set: { left in
+            used.wrappedValue = ((1 - left) * 100).rounded() / 100
+        }
+    }
+
+    private var diskText: String {
+        model.reading?.disk.map {
+            ByteFormat.disk($0.totalBytes, decimalSeparator: Locale.current.decimalSeparator ?? ",")
+        } ?? "—"
     }
 
     private func duration(_ path: WritableKeyPath<AlertRules, Double>) -> Binding<Double> {
