@@ -22,8 +22,11 @@ struct VitalsPanel: View {
 
     private var sections: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text("System Vitals")
-                .font(.headline)
+            HStack(alignment: .firstTextBaseline) {
+                Text("System Vitals").font(.headline)
+                Spacer()
+                VersionLink()
+            }
             if let reading = model.reading {
                 AlertsSection(model: model)
                 Divider()
@@ -42,16 +45,14 @@ struct VitalsPanel: View {
                     .foregroundStyle(.secondary)
             }
             Divider()
-            if let openHistory = model.openHistory {
-                Button {
-                    openHistory()
-                } label: {
-                    Label("Historia i wykresy…", systemImage: "chart.xyaxis.line")
+            HStack {
+                if let openHistory = model.openHistory {
+                    Button {
+                        openHistory()
+                    } label: {
+                        Label("Historia i wykresy…", systemImage: "chart.xyaxis.line")
+                    }
                 }
-            }
-            MenuBarSettings(model: model)
-            HStack(alignment: .firstTextBaseline) {
-                LoginItemToggle(model: model)
                 Spacer()
                 Button("Zakończ") {
                     NSApplication.shared.terminate(nil)
@@ -59,6 +60,9 @@ struct VitalsPanel: View {
                 .keyboardShortcut("q")
                 .help("Zakończ System Vitals")
             }
+            MenuBarSettings(model: model)
+            LoginItemToggle(model: model)
+            AboutSection()
         }
     }
 }
