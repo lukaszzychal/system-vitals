@@ -7,6 +7,8 @@ import SystemVitalsCore
 final class AlertMonitor {
     static let interval: TimeInterval = 15
 
+    private static let wearNoticesKey = "batteryWearNoticesSent"
+
     private let model: VitalsModel
     private let notifier: AlertNotifier
     private let processes = ProcessSampler()
@@ -54,6 +56,20 @@ final class AlertMonitor {
         for change in changes where change.notify {
             notifier.send(change)
         }
+        if let battery = reading.battery, model.alertSettings.batteryWearNotices,
+            model.notificationsAllowed == true
+        {
+            noticeWear(battery)
+        }
+    }
+
+    /// Only when macOS shows notifications: a notice marked as sent but never shown would be lost.
+    private func noticeWear(_ battery: BatteryStatus) {
+        let defaults = UserDefaults.standard
+        let sent = Set(defaults.stringArray(forKey: Self.wearNoticesKey) ?? [])
+        var notices = BatteryWearNotices(sent: sent)
+        notices.due(battery).forEach(notifier.send)
+        if notices.sent != sent { defaults.set(notices.sent.sorted(), forKey: Self.wearNoticesKey) }
     }
 
     /// While a browser's memory alert is on, its idle tabs go to sleep (only when switched on in settings).

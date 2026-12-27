@@ -28,7 +28,9 @@ enum BatteryReader {
             return BatteryStatus(
                 charge: Double(current) / Double(maximum), isPluggedIn: isPluggedIn, isCharging: isCharging,
                 minutesRemaining: isPluggedIn && !isCharging ? nil : minutes.flatMap { $0 > 0 ? $0 : nil },
-                cycleCount: wear.cycleCount, health: wear.health)
+                cycleCount: wear.cycleCount, designCycleCount: values["DesignCycleCount"] as? Int, health: wear.health,
+                // Empty while the battery is fine.
+                needsService: (values[kIOPSBatteryHealthConditionKey] as? String).map { !$0.isEmpty } ?? false)
         }
         return nil
     }

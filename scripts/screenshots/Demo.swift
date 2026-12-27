@@ -112,6 +112,7 @@ enum Demo {
             thermalState: .nominal,
             battery: BatteryStatus(
                 charge: 0.64, isPluggedIn: false, isCharging: false, minutesRemaining: 250, cycleCount: 143,
+                designCycleCount: 1000,
                 health: 0.91),
             disk: DiskSpace(totalBytes: 994_700_000_000, availableBytes: 312_000_000_000))
     }

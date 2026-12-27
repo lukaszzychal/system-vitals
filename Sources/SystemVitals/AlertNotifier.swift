@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 import SystemVitalsCore
 import UserNotifications
 
@@ -14,14 +14,32 @@ final class AlertNotifier: NSObject, UNUserNotificationCenterDelegate, @unchecke
     }
 
     private var asked = false
+    /// Told whether macOS lets the app show banners; `nil` settings (a bare binary) never report.
+    var onPermission: (@MainActor (Bool) -> Void)?
+
+    func refreshPermission() {
+        let report = onPermission
+        center?.getNotificationSettings { settings in
+            let allowed = settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional
+            Task { @MainActor in report?(allowed) }
+        }
+    }
+
+    static func openSettings() {
+        let id = Bundle.main.bundleIdentifier ?? ""
+        if let url = URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(id)") {
+            NSWorkspace.shared.open(url)
+        }
+    }
 
     /// Asks macOS once per launch, and only when notifications are switched on.
     func requestPermission() {
         guard !asked else { return }
         asked = true
         center?.delegate = self
-        center?.requestAuthorization(options: [.alert, .sound]) { _, error in
+        center?.requestAuthorization(options: [.alert, .sound]) { [weak self] _, error in
             if let error { NSLog("System Vitals: notification permission: \(error.localizedDescription)") }
+            Task { @MainActor in self?.refreshPermission() }
         }
     }
 
@@ -34,6 +52,15 @@ final class AlertNotifier: NSObject, UNUserNotificationCenterDelegate, @unchecke
         content.sound = change.to == .critical ? .default : nil
         // One banner per alert: a newer one replaces the old instead of piling up.
         center.add(UNNotificationRequest(identifier: change.signal.id, content: content, trigger: nil))
+    }
+
+    func send(_ notice: BatteryWearNotices.Notice) {
+        guard let center else { return }
+        let content = UNMutableNotificationContent()
+        content.title = notice.title
+        content.body = notice.body
+        content.sound = notice.isCritical ? .default : nil
+        center.add(UNNotificationRequest(identifier: "battery.\(notice.id)", content: content, trigger: nil))
     }
 
     func userNotificationCenter(

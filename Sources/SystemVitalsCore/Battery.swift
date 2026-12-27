@@ -8,19 +8,25 @@ public struct BatteryStatus: Equatable, Sendable {
     /// To empty on battery power, to full while charging; `nil` while macOS is still estimating.
     public var minutesRemaining: Int?
     public var cycleCount: Int?
+    /// Cycles this Mac's battery is designed for (1000 on current MacBooks).
+    public var designCycleCount: Int?
     /// Full capacity now as a share of the design capacity ("Maximum Capacity" in System Settings).
     public var health: Double?
+    /// macOS itself asks for service ("Service Recommended").
+    public var needsService: Bool
 
     public init(
         charge: Double, isPluggedIn: Bool, isCharging: Bool, minutesRemaining: Int? = nil, cycleCount: Int? = nil,
-        health: Double? = nil
+        designCycleCount: Int? = nil, health: Double? = nil, needsService: Bool = false
     ) {
         self.charge = charge
         self.isPluggedIn = isPluggedIn
         self.isCharging = isCharging
         self.minutesRemaining = minutesRemaining
         self.cycleCount = cycleCount
+        self.designCycleCount = designCycleCount
         self.health = health
+        self.needsService = needsService
     }
 
     public var percent: Int { Int((min(max(charge, 0), 1) * 100).rounded()) }
