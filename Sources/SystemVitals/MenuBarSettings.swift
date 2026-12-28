@@ -32,14 +32,14 @@ struct MenuBarSettingsRows: View {
                 .labelsHidden()
                 .fixedSize()
             }
-            Text(Self.explanation(model.barMode))
+            Text(Self.explanation(model.barMode, hasPins: hasPins))
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if model.barMode == .important || model.barMode == .rotating {
                 Stepper(value: $model.barValueLimit, in: VitalsModel.barValueLimits) {
                     HStack {
-                        Text("Ile wartości naraz")
+                        Text(hasPins ? "Ile wartości naraz, oprócz przypiętych" : "Ile wartości naraz")
                         Spacer()
                         Text("\(model.barValueLimit)").monospacedDigit()
                     }
@@ -49,13 +49,22 @@ struct MenuBarSettingsRows: View {
                 ForEach(Array(stride(from: 0, to: metrics.count, by: 2)), id: \.self) { start in
                     GridRow {
                         ForEach(metrics[start..<min(start + 2, metrics.count)], id: \.self) { metric in
-                            Toggle(Self.name(metric), isOn: $model.menuBarLayout[metric])
+                            HStack(spacing: 4) {
+                                Toggle(Self.name(metric), isOn: $model.menuBarLayout[metric])
+                                    // Alerts decide there, not the choice of values.
+                                    .disabled(model.barMode == .alertsOnly)
+                                if model.barMode != .fixed { pinButton(metric) }
+                            }
                         }
                     }
                 }
             }
-            // Alerts decide there, not the choice of values.
-            .disabled(model.barMode == .alertsOnly)
+            if model.barMode != .fixed {
+                Text("Pinezka: wartość widoczna zawsze, obok pozostałych. Każda poszerza element w pasku.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             HStack {
                 Text("Etykiety")
                 Spacer()
@@ -69,6 +78,22 @@ struct MenuBarSettingsRows: View {
             }
         }
         .controlSize(.small)
+    }
+
+    private var hasPins: Bool { metrics.contains(where: model.menuBarLayout.isPinned) }
+
+    private func pinButton(_ metric: Metric) -> some View {
+        let isPinned = model.menuBarLayout.isPinned(metric)
+        return Button {
+            model.menuBarLayout.setPinned(!isPinned, metric)
+        } label: {
+            Image(systemName: isPinned ? "pin.fill" : "pin")
+                .foregroundStyle(isPinned ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+        }
+        .buttonStyle(.borderless)
+        .help(isPinned ? "Odepnij" : "Pokazuj zawsze")
+        .accessibilityLabel("\(Self.name(metric)): zawsze widoczna")
+        .accessibilityAddTraits(isPinned ? .isSelected : [])
     }
 
     /// No battery row on a Mac without one.
@@ -85,10 +110,13 @@ struct MenuBarSettingsRows: View {
         }
     }
 
-    private static func explanation(_ mode: BarMode) -> String {
+    private static func explanation(_ mode: BarMode, hasPins: Bool) -> String {
         switch mode {
         case .fixed: "Wszystkie zaznaczone wartości. Szeroki element może wypchnąć z paska inne ikony."
-        case .alertsOnly: "Sama ikona, a przy alercie wartość, której dotyczy."
+        case .alertsOnly:
+            hasPins
+                ? "Wartości z pinezką, a przy alercie także ta, której dotyczy."
+                : "Sama ikona, a przy alercie wartość, której dotyczy."
         case .important: "Najpierw wartości z alertem, potem RAM i bateria. Zostawia miejsce innym ikonom."
         case .rotating: "Zaznaczone wartości zmieniają się co 4 sekundy. Zostawia miejsce innym ikonom."
         }
