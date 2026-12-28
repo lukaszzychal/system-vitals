@@ -93,35 +93,35 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
         guard let button = item?.button else { return }
         let snapshot = model.snapshot
         let levels = AlertLevel.byBarValue(model.alerts)
-        let chosen = model.menuBarLayout.metrics(mode: model.barMode, levels: levels)
         func title(_ metrics: [Metric]) -> NSAttributedString {
             MenuBarTitle.attributed(
                 MenuBarLabel.segments(for: snapshot, metrics: metrics), style: model.labelStyle, levels: levels)
         }
-        let metrics: [Metric]
+        let turns = barContent.turns(dropping: fitting.dropped)
+        let metrics = BarFitting.turn(of: turns, now: ProcessInfo.processInfo.systemUptime)
         var length = NSStatusItem.variableLength
-        let compact = chosen.count - barValueCount(chosen)
-        let dropped = compact + fitting.dropped
-        if model.barMode == .rotating {
-            let turns = BarFitting.turns(chosen, dropping: dropped)
-            metrics = BarFitting.turn(of: turns, now: ProcessInfo.processInfo.systemUptime)
+        let shownTitle = NSMutableAttributedString(attributedString: title(metrics))
+        if turns.count > 1 {
             // As wide as the widest turn, so the item neither jumps nor stops fitting halfway round.
-            if turns.count > 1 {
-                length = (turns.map { title($0).size().width }.max() ?? 0).rounded(.up) + Self.titlePadding
+            let widest = turns.map { title($0).size().width }.max() ?? 0
+            length = widest.rounded(.up) + Self.titlePadding
+            // The bar centres the title: without filling up, a pinned value would move with every change next to it.
+            if metrics.contains(where: model.menuBarLayout.isPinned) {
+                shownTitle.append(MenuBarTitle.space(widest - shownTitle.size().width))
             }
-        } else {
-            metrics = BarFitting.kept(chosen, dropping: dropped, levels: levels)
         }
         if item?.length != length { item?.length = length }
-        button.attributedTitle = title(metrics)
+        button.attributedTitle = shownTitle
         let alerts = model.alerts.isEmpty ? "" : ", alerty: \(model.alerts.count)"
         let label = metrics.isEmpty ? "System Vitals" : MenuBarLabel.text(for: snapshot, metrics: metrics)
         button.setAccessibilityLabel(label + alerts)
         if !isItemVisible || fitting.isWaiting, fitCheck == nil { scheduleFitCheck() }
     }
 
-    private func barValueCount(_ chosen: [Metric]) -> Int {
-        BarFitting.visibleCount(of: chosen.count, mode: model.barMode, limit: model.barValueLimit)
+    private var barContent: BarContent {
+        BarContent(
+            layout: model.menuBarLayout, mode: model.barMode, limit: model.barValueLimit,
+            levels: AlertLevel.byBarValue(model.alerts))
     }
 
     /// False while macOS hides the item; it reports a change after about half a second.
@@ -177,10 +177,8 @@ final class MenuBarController: NSObject, NSApplicationDelegate {
             // Under an open panel the item must not change its width: the panel would move with it.
             guard !popover.isShown else { return }
             let before = fitting.dropped
-            let chosen = model.menuBarLayout.metrics(
-                mode: model.barMode, levels: AlertLevel.byBarValue(model.alerts))
             fitting.settled(
-                isVisible: isItemVisible, values: barValueCount(chosen), now: ProcessInfo.processInfo.systemUptime)
+                isVisible: isItemVisible, values: barContent.count, now: ProcessInfo.processInfo.systemUptime)
             if fitting.dropped != before { updateButton() }
         }
     }

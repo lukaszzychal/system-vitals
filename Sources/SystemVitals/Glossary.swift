@@ -73,7 +73,7 @@ enum Glossary {
     static let menuBar =
         "Wybierz, co widać w pasku menu. Gdy pasek jest pełny, macOS chowa ikony, które się nie mieszczą, także "
         + "innych programów. „Najważniejsze” i „Na przemian” zajmują mało miejsca, więc temu zapobiegają, "
-        + "a „Tylko alerty” zajmuje najmniej. Gdy macOS schowa System Vitals, w każdym trybie pokazuje on mniej "
+        + "a „Tylko alerty” zajmuje najmniej. Wartość z pinezką widać zawsze, a zmieniają się pozostałe. Gdy macOS schowa System Vitals, w każdym trybie pokazuje on mniej "
         + "wartości, a na końcu samą ikonę. Systemową ikonę baterii ukryjesz w Ustawieniach systemowych, "
         + "w części o pasku menu."
 

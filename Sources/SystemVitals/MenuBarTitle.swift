@@ -46,6 +46,14 @@ enum MenuBarTitle {
         return title
     }
 
+    static func space(_ width: CGFloat) -> NSAttributedString {
+        guard width > 0 else { return NSAttributedString() }
+        let attachment = NSTextAttachment()
+        attachment.image = NSImage(size: NSSize(width: width, height: 1))
+        attachment.bounds = CGRect(x: 0, y: 0, width: width, height: 1)
+        return NSAttributedString(attachment: attachment)
+    }
+
     private static func padded(_ value: String) -> String {
         value.count == 2 && value.hasSuffix("%") ? figureSpace + value : value
     }
