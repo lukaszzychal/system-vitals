@@ -22,6 +22,10 @@ struct BrowserTabsView: View {
                     .font(.caption.weight(.semibold))
                 InfoButton(text: Glossary.browserTabs)
             }
+            // The browser gives extensions only the JavaScript heap; its own number is often several times higher.
+            Text("Cała karta zajmuje więcej, dokładnie: Shift+Esc w przeglądarce.")
+                .font(.caption).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             if report.isStale(now: now) {
                 Text(
                     "Dane z \(Date(timeIntervalSince1970: report.time), format: .dateTime.hour().minute()): przeglądarka jest zamknięta albo rozszerzenie nie działa."
@@ -84,7 +88,8 @@ private struct TabRow: View {
         }
         .font(.caption)
         .help(
-            "Pamięć JS: ile pamięci zajmuje JavaScript tej strony (szacunek; karty jednej witryny mogą ją dzielić). "
+            "Sam JavaScript: tylko ta część pamięci karty, cała zajmuje więcej (szacunek; karty jednej witryny mogą "
+                + "ją dzielić). "
                 + "Elementy strony: liczba elementów HTML. CPU: część czasu, w której strona blokowała procesor.")
     }
 
@@ -92,7 +97,7 @@ private struct TabRow: View {
         var parts = [tab.host]
         if let heap = tab.jsHeapBytes {
             parts.append(
-                "pamięć JS ~\(ByteFormat.memory(heap, decimalSeparator: Locale.current.decimalSeparator ?? ","))")
+                "sam JavaScript ~\(ByteFormat.memory(heap, decimalSeparator: Locale.current.decimalSeparator ?? ","))")
         }
         if let nodes = tab.domNodes {
             let count = nodes >= 1000 ? "\(Int((Double(nodes) / 1000).rounded())) tys." : "\(nodes)"
